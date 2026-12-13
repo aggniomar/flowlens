@@ -11,17 +11,17 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 0 — Fondations |
-| Dernière tâche terminée | 0.4 `ci.yml`, `dependabot.yml`, `security.yml` (Gitleaks) écrits — à valider au premier push |
-| Prochaine tâche | Premier commit + push, puis réglages GitHub (protection de `main`, Code security) ; 0.2 EF Core dès que PostgreSQL + `dotnet-ef` sont installés |
-| Blocages | Identité Git (nom/e-mail) non configurée ; PostgreSQL 16, `dotnet-ef`, modèle Ollama et Cline non installés |
+| Phase en cours | Phase 0 — Fondations (code terminé, réglages GitHub restants) |
+| Dernière tâche terminée | 0.2 EF Core + Npgsql, `AppDbContext`, migration `InitialCreate` ; dépôt poussé sur GitHub, CI verte |
+| Prochaine tâche | 0.1 Protéger `main` + Code security (GitHub) ; corriger le job Gitleaks ; puis Phase 1.1 |
+| Blocages | Disque C: plein (0,2 Go) : le modèle Ollama ne se charge pas ; job Gitleaks en échec (fuite signalée, à analyser) |
 | Dernière mise à jour | 13/12/2026 |
 
 ## Vue d'ensemble
 
 | Phase | Période | Jalon | Avancement |
 |---|---|---|---|
-| 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 0 % |
+| 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 70 % |
 | 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 0 % |
 | 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 0 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
@@ -42,10 +42,10 @@
 - [ ] 🎯 B — Activer dans *Settings → Code security* : Dependabot alerts, Secret scanning, Push protection.
 
 ### 0.2 Backend : squelette .NET
-- [ ] 🎯 A — Installer .NET SDK 10, PostgreSQL 16, outil `dotnet-ef`.
+- [x] 🎯 A — Installer .NET SDK 10, PostgreSQL 16, outil `dotnet-ef`. *(PostgreSQL 19 installé ; `dotnet-ef` 10.0.16.)*
 - [x] 🎯 A — Créer la solution `backend/FlowLens.sln` avec `FlowLens.Domain`, `FlowLens.Application`, `FlowLens.Infrastructure`, `FlowLens.Api`, `FlowLens.UnitTests`, `FlowLens.IntegrationTests` et leurs références.
 - [x] 🎯 A — Configurer `FlowLens.Api` : contrôleurs, OpenAPI + Scalar, Serilog, Problem Details, `/health`, CORS vers `http://localhost:5173`.
-- [ ] 🎯 A — Ajouter EF Core + Npgsql, `AppDbContext`, première migration vide, connexion via user-secrets.
+- [x] 🎯 A — Ajouter EF Core + Npgsql, `AppDbContext`, première migration vide, connexion via user-secrets. *(Migration `InitialCreate` créée ; chaque développeur renseigne sa chaîne de connexion avec `dotnet user-secrets`.)*
 - [x] A — Activer nullable, `TreatWarningsAsErrors`, `.editorconfig`.
 - [x] A — Premier test unitaire factice qui passe (xUnit + FluentAssertions).
 
