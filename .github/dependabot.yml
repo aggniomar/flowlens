@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      nuget-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # Uncomment in Phase 4 once backend/Dockerfile and frontend/Dockerfile exist
+  # (Dependabot reports an error when the Dockerfile is missing).
+  # - package-ecosystem: docker
+  #   directories: [/backend, /frontend]
+  #   schedule:
+  #     interval: weekly
