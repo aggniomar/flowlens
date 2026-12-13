@@ -1,0 +1,6 @@
+﻿@FlowLens.Api_HostAddress = http://localhost:5062
+
+GET {{FlowLens.Api_HostAddress}}/health
+Accept: text/plain
+
+###
