@@ -13,8 +13,8 @@
 |---|---|
 | Phase en cours | Phase 0 — Fondations (code terminé, réglages GitHub restants) |
 | Dernière tâche terminée | 0.2 EF Core + Npgsql, `AppDbContext`, migration `InitialCreate` ; dépôt poussé sur GitHub, CI verte |
-| Prochaine tâche | 0.1 Protéger `main` + Code security (GitHub) ; corriger le job Gitleaks ; puis Phase 1.1 |
-| Blocages | Disque C: plein (0,2 Go) : le modèle Ollama ne se charge pas ; job Gitleaks en échec (fuite signalée, à analyser) |
+| Prochaine tâche | 0.1 Configurer Cline (fournisseur Ollama, modèle `qwen3-coder-32k`) ; protéger `main` + Code security (GitHub) ; puis Phase 1.1 |
+| Blocages | — (job Gitleaks vert depuis le commit `cc50b99` ; modèles Ollama déplacés sur D:) |
 | Dernière mise à jour | 13/12/2026 |
 
 ## Vue d'ensemble
@@ -265,4 +265,5 @@
 | 13/12/2026 | Produit renommé **FlowLens** (dépôt `flowlens`). |
 | 13/12/2026 | Assistant IA local : Ollama + `qwen3-coder:30b` dans VS Code via Cline, règles dans `.clinerules`. |
 | 13/12/2026 | Frontend : React 19 + TypeScript 7 + Vite 8 (versions actuelles du modèle Vite) ; linter oxlint au lieu d'ESLint (typescript-eslint incompatible avec TS 7) ; FluentAssertions 7.x (licence Apache 2.0, la v8 est sous licence commerciale). |
+| 13/12/2026 | Modèles Ollama stockés sur `D:\ollama\models` (variable `OLLAMA_MODELS`) ; variante `qwen3-coder-32k` (contexte 32K) créée, testée : 33 %/67 % CPU/GPU. |
 | 13/12/2026 | MVP : GitHub, GitLab, Bitbucket Cloud, GitLab auto-hébergé, GitHub Enterprise Server. Bonus : Azure DevOps, Bitbucket Data Center, Gitea. |
