@@ -51,6 +51,14 @@ test: cover repository link detector
 
 Types utilisés : `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `build`, `chore`, `perf`, `style`.
 
+Les messages ne doivent pas créditer d'assistant IA comme co-auteur (`Co-Authored-By: Claude…`, `Claude-Session:`). Un hook local le vérifie ; à activer une fois par clone :
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+Le job `CI / commit-messages` refait la même vérification sur GitHub.
+
 ## Licence
 
 [MIT](LICENSE)

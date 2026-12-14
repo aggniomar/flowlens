@@ -1,0 +1,8 @@
+#!/bin/sh
+# Refuse commit messages that credit an AI assistant as co-author.
+# Enable once per clone:  git config core.hooksPath .githooks
+if grep -qiE '^(co-authored-by:.*(claude|anthropic)|claude-session:)|generated with \[?claude' "$1"; then
+  echo "commit-msg: message contains an AI co-author / Claude trailer. Remove it and commit again." >&2
+  exit 1
+fi
+exit 0
