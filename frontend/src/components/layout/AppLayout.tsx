@@ -1,4 +1,6 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { useAuth } from '@/features/auth/useAuth'
 import { cn } from '@/lib/utils'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -8,6 +10,14 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   )
 
 export function AppLayout() {
+  const { status, user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const onLogout = async () => {
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b">
@@ -15,16 +25,32 @@ export function AppLayout() {
           <NavLink to="/" className="mr-6 text-lg font-semibold">
             FlowLens
           </NavLink>
-          <NavLink to="/repositories" className={navLinkClass}>
-            Mes projets
-          </NavLink>
-          <div className="ml-auto flex gap-2">
-            <NavLink to="/login" className={navLinkClass}>
-              Connexion
+          {status === 'authenticated' && (
+            <NavLink to="/projects" className={navLinkClass}>
+              Mes projets
             </NavLink>
-            <NavLink to="/register" className={navLinkClass}>
-              Inscription
-            </NavLink>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            {status === 'authenticated' && user && (
+              <>
+                <NavLink to="/profile" className={navLinkClass}>
+                  {user.firstName} {user.lastName}
+                </NavLink>
+                <Button variant="outline" onClick={onLogout}>
+                  Déconnexion
+                </Button>
+              </>
+            )}
+            {status === 'anonymous' && (
+              <>
+                <NavLink to="/login" className={navLinkClass}>
+                  Connexion
+                </NavLink>
+                <NavLink to="/register" className={navLinkClass}>
+                  Inscription
+                </NavLink>
+              </>
+            )}
           </div>
         </nav>
       </header>
