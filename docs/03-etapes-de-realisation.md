@@ -11,18 +11,18 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 0 — Fondations (code terminé, réglages GitHub restants) |
-| Dernière tâche terminée | 0.2 EF Core + Npgsql, `AppDbContext`, migration `InitialCreate` ; dépôt poussé sur GitHub, CI verte |
-| Prochaine tâche | 0.1 Configurer Cline (fournisseur Ollama, modèle `qwen3-coder-32k`) ; protéger `main` + Code security (GitHub) ; puis Phase 1.1 |
-| Blocages | — (job Gitleaks vert depuis le commit `cc50b99` ; modèles Ollama déplacés sur D:) |
-| Dernière mise à jour | 13/12/2026 |
+| Phase en cours | Phase 1 — Comptes (code backend et frontend terminé, mise en route locale restante) |
+| Dernière tâche terminée | 1.3 Endpoints d'authentification (+ tests) et 1.4 pages d'authentification, sur la branche `feat/phase-1-accounts` |
+| Prochaine tâche | 1.1 Appliquer `InitIdentity` (user-secrets `ConnectionStrings:Default` et `Jwt:SigningKey`) ; 1.2 installer Mailpit ; 1.5 répéter la démonstration ; 0.4 fusionner la PR du garde-fou et protéger `main` |
+| Blocages | Mot de passe PostgreSQL local à fournir ; Mailpit non installé |
+| Dernière mise à jour | 15/12/2026 |
 
 ## Vue d'ensemble
 
 | Phase | Période | Jalon | Avancement |
 |---|---|---|---|
-| 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 70 % |
-| 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 0 % |
+| 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 90 % |
+| 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 80 % |
 | 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 0 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
 | 4. DevSecOps, CD, finitions, documentation | 22/12 → 26/12 | 🎯 Séance 3 — 26/12/2026 | 0 % |
@@ -59,42 +59,42 @@
 - [x] 🎯 B — Écrire `.github/workflows/ci.yml` (jobs backend et frontend, voir dossier technique §12.3).
 - [x] 🎯 B — Écrire `.github/dependabot.yml` (nuget, npm, github-actions, docker ; hebdomadaire). *(docker commenté jusqu'aux Dockerfile de la Phase 4.)*
 - [x] 🎯 B — Écrire `.github/workflows/security.yml` avec le job Gitleaks (les autres jobs viennent en Phase 4, mais activer tôt permet de corriger au fil de l'eau).
-- [ ] 🎯 B — Ajouter `CI / backend`, `CI / frontend`, `Security / gitleaks` comme contrôles obligatoires sur `main`.
-- [ ] A+B — Première PR fusionnée avec pipeline vert. ✅ *Fin de la Phase 0.*
+- [ ] 🎯 B — Ajouter `CI / backend`, `CI / frontend`, `Security / gitleaks` comme contrôles obligatoires sur `main`. *(réglage GitHub à faire à la main : Settings → Rules → Rulesets ; ajouter aussi `CI / commit-messages`.)*
+- [ ] A+B — Première PR fusionnée avec pipeline vert. ✅ *Fin de la Phase 0.* *(branche `chore/commit-message-guard` poussée : ouvrir la PR et la fusionner.)*
 
 ---
 
 ## Phase 1 — Comptes (14/12 → 16/12) — 🎯 Séance 1
 
 ### 1.1 Modèle et Identity
-- [ ] 🎯 A — Entité `User` (hérite de `IdentityUser<Guid>`) avec informations personnelles (prénom, nom, téléphone, poste) et objet valeur `CompanyInfo` (raison sociale, secteur, taille, pays, ville, adresse, site web, identifiant légal) ; `RefreshToken`.
-- [ ] 🎯 A — Configurer ASP.NET Core Identity (règles de mot de passe EF-02, verrouillage 5 essais / 15 min, `RequireConfirmedEmail`).
-- [ ] 🎯 A — Migration `InitIdentity` appliquée en local.
+- [x] 🎯 A — Entité `User` (hérite de `IdentityUser<Guid>`) avec informations personnelles (prénom, nom, téléphone, poste) et objet valeur `CompanyInfo` (raison sociale, secteur, taille, pays, ville, adresse, site web, identifiant légal) ; `RefreshToken`.
+- [x] 🎯 A — Configurer ASP.NET Core Identity (règles de mot de passe EF-02, verrouillage 5 essais / 15 min, `RequireConfirmedEmail`).
+- [ ] 🎯 A — Migration `InitIdentity` appliquée en local. *(migration générée ; à appliquer avec `dotnet ef database update` une fois les user-secrets posés.)*
 
 ### 1.2 E-mail
-- [ ] 🎯 B — Interface `IEmailSender` + implémentation MailKit, configuration `Smtp__*`.
+- [x] 🎯 B — Interface `IEmailSender` + implémentation MailKit, configuration `Smtp__*`.
 - [ ] 🎯 B — Installer et lancer Mailpit en local.
-- [ ] 🎯 B — Modèles HTML d'e-mail : confirmation de compte, réinitialisation du mot de passe.
+- [x] 🎯 B — Modèles HTML d'e-mail : confirmation de compte, réinitialisation du mot de passe.
 
 ### 1.3 Endpoints d'authentification
-- [ ] 🎯 A — `POST /auth/register` : validation FluentValidation des deux sections (personnel **et** entreprise obligatoires), création du User, envoi de l'e-mail de confirmation (EF-01 à EF-04).
-- [ ] 🎯 A — `POST /auth/confirm-email` et `POST /auth/resend-confirmation` (EF-05).
-- [ ] 🎯 A — `POST /auth/login` : refus si non confirmé (EF-06), JWT 15 min + refresh token en cookie HttpOnly (EF-07).
-- [ ] 🎯 A — `POST /auth/refresh` (rotation) et `POST /auth/logout` (révocation) (EF-09).
-- [ ] A — `POST /auth/forgot-password` et `POST /auth/reset-password` (EF-10).
-- [ ] A — `GET/PUT/DELETE /me` : profil personnel + entreprise, suppression du compte (EF-11, EF-12).
-- [ ] A — Rate limiting sur `/auth/*`.
-- [ ] 🎯 A — Tests : inscription OK, e-mail en double, connexion refusée avant confirmation, connexion OK, refresh.
+- [x] 🎯 A — `POST /auth/register` : validation FluentValidation des deux sections (personnel **et** entreprise obligatoires), création du User, envoi de l'e-mail de confirmation (EF-01 à EF-04).
+- [x] 🎯 A — `POST /auth/confirm-email` et `POST /auth/resend-confirmation` (EF-05).
+- [x] 🎯 A — `POST /auth/login` : refus si non confirmé (EF-06), JWT 15 min + refresh token en cookie HttpOnly (EF-07).
+- [x] 🎯 A — `POST /auth/refresh` (rotation) et `POST /auth/logout` (révocation) (EF-09).
+- [x] A — `POST /auth/forgot-password` et `POST /auth/reset-password` (EF-10).
+- [x] A — `GET/PUT/DELETE /me` : profil personnel + entreprise, suppression du compte (EF-11, EF-12).
+- [x] A — Rate limiting sur `/auth/*`.
+- [x] 🎯 A — Tests : inscription OK, e-mail en double, connexion refusée avant confirmation, connexion OK, refresh.
 
 ### 1.4 Pages d'authentification
-- [ ] 🎯 B — Page Inscription : un seul formulaire avec deux sections obligatoires (« Vos informations » et « Votre entreprise »), validation Zod, messages d'erreur.
-- [ ] 🎯 B — Page « Vérifiez votre boîte mail » avec bouton « Renvoyer le lien ».
-- [ ] 🎯 B — Page de confirmation (lit `userId` et `token` dans l'URL, appelle l'API, affiche succès ou lien expiré).
-- [ ] 🎯 B — Page Connexion ; stockage de l'access token en mémoire ; refresh automatique sur 401.
-- [ ] 🎯 B — Garde de routes `RequireAuth`, bouton Déconnexion.
-- [ ] B — Pages Mot de passe oublié / Réinitialisation.
-- [ ] 🎯 B — Page « Mes projets » vide (état « Aucun projet, créez-en un »).
-- [ ] B — Page Profil (informations personnelles et entreprise modifiables).
+- [x] 🎯 B — Page Inscription : un seul formulaire avec deux sections obligatoires (« Vos informations » et « Votre entreprise »), validation Zod, messages d'erreur.
+- [x] 🎯 B — Page « Vérifiez votre boîte mail » avec bouton « Renvoyer le lien ».
+- [x] 🎯 B — Page de confirmation (lit `userId` et `token` dans l'URL, appelle l'API, affiche succès ou lien expiré).
+- [x] 🎯 B — Page Connexion ; stockage de l'access token en mémoire ; refresh automatique sur 401.
+- [x] 🎯 B — Garde de routes `RequireAuth`, bouton Déconnexion.
+- [x] B — Pages Mot de passe oublié / Réinitialisation.
+- [x] 🎯 B — Page « Mes projets » vide (état « Aucun projet, créez-en un »).
+- [x] B — Page Profil (informations personnelles et entreprise modifiables).
 
 ### 1.5 Préparation de la séance 1
 - [ ] 🎯 A+B — Démonstration répétée : inscription (personnel + entreprise) → e-mail dans Mailpit → confirmation → connexion → page Mes projets.
@@ -130,7 +130,7 @@
 - [ ] 🎯 A — `HttpClientFactory` + Polly (3 tentatives, attente exponentielle).
 - [ ] 🎯 A — `POST /projects/{id}/repository` : vérification avec jeton, enregistrement chiffré, doublon 409, 422 si inaccessible, 202 + jobId (EF-21 à EF-24, EF-27).
 - [ ] A — `GET /credentials`, `PUT/DELETE /credentials/{id}` (EF-26) ; `PUT /projects/{id}/repository` (EF-25).
-- [ ] B — Page Profil > « Mes jetons d'accès ».
+- [x] B — Page Profil > « Mes jetons d'accès ».
 
 ### 2.4 Analyse (synchronisation)
 - [ ] 🎯 A — Installer Hangfire (stockage PostgreSQL), tableau de bord `/hangfire` en développement uniquement.
