@@ -51,7 +51,7 @@ export function AddRepositoryPanel({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: projectsQueryKey })
       await queryClient.invalidateQueries({ queryKey: credentialsQueryKey })
-      navigate('/projects')
+      navigate(`/projects/${projectId}`)
     },
   })
 

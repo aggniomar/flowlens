@@ -84,3 +84,25 @@ export interface AddRepositoryResponse {
   repositoryId: string
   syncJobId: string
 }
+
+export type SyncJobStatus = 'Pending' | 'Running' | 'Succeeded' | 'Partial' | 'Failed'
+
+export interface SyncResourceProgress {
+  name: string
+  status: 'Pending' | 'Running' | 'Succeeded' | 'Failed'
+  count: number
+}
+
+/** A synchronisation of the project's repository, with its progress per resource. */
+export interface SyncJobResponse {
+  id: string
+  projectId: string
+  trigger: 'Initial' | 'Manual' | 'Webhook' | 'Scheduled'
+  status: SyncJobStatus
+  createdAt: string
+  startedAt: string | null
+  finishedAt: string | null
+  resumeAt: string | null
+  error: string | null
+  resources: SyncResourceProgress[]
+}

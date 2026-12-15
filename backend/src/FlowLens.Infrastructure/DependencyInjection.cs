@@ -7,6 +7,7 @@ using FlowLens.Application.Profile;
 using FlowLens.Application.Projects;
 using FlowLens.Application.Providers;
 using FlowLens.Application.Repositories;
+using FlowLens.Application.Sync;
 using FlowLens.Domain.Users;
 using FlowLens.Infrastructure.Auth;
 using FlowLens.Infrastructure.Credentials;
@@ -18,6 +19,9 @@ using FlowLens.Infrastructure.Projects;
 using FlowLens.Infrastructure.Providers;
 using FlowLens.Infrastructure.Repositories;
 using FlowLens.Infrastructure.Security;
+using FlowLens.Infrastructure.Sync;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -134,6 +138,23 @@ public static class DependencyInjection
         services.AddScoped<IGitProviderFactory, GitProviderFactory>();
         services.AddSingleton<ITokenProtector, DataProtectionTokenProtector>();
         services.AddScoped<ICredentialService, CredentialService>();
+
+        // Synchronisation (2.4).
+        services.AddScoped<ISyncOrchestrator, SyncOrchestrator>();
+        services.AddScoped<ISyncService, SyncService>();
+        // Background worker (Hangfire, stored in PostgreSQL). Integration tests turn it off with
+        // "BackgroundJobs:Enabled" = false and run the jobs themselves.
+        if (configuration.GetValue("BackgroundJobs:Enabled", true))
+        {
+            services.AddHangfire(config => config
+                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseSimpleAssemblyNameTypeSerializer()
+                .UseRecommendedSerializerSettings()
+                .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
+            services.AddHangfireServer(options => options.WorkerCount = configuration.GetValue("BackgroundJobs:WorkerCount", 4));
+            services.AddScoped<SyncJobRunner>();
+            services.AddSingleton<ISyncJobScheduler, HangfireSyncJobScheduler>();
+        }
         services.AddScoped<IProjectRepositoryService, ProjectRepositoryService>();
 
         return services;

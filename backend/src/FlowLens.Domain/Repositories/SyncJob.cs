@@ -1,6 +1,6 @@
 namespace FlowLens.Domain.Repositories;
 
-/// <summary>One synchronisation of a repository. Run by the background worker (Phase 2.4).</summary>
+/// <summary>One synchronisation of a repository, run in the background by <c>SyncOrchestrator</c> (EF-35).</summary>
 public class SyncJob
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -21,6 +21,9 @@ public class SyncJob
 
     public string? Error { get; set; }
 
-    /// <summary>JSON: number of items collected per resource, e.g. <c>{"commits":120,"pullRequests":14}</c>.</summary>
+    /// <summary>When a quota stopped the job (Partial): the time it resumes on its own.</summary>
+    public DateTime? ResumeAt { get; set; }
+
+    /// <summary>JSON: progress per resource, e.g. <c>{"commits":{"status":"Succeeded","count":120}}</c>.</summary>
     public string? Stats { get; set; }
 }

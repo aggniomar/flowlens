@@ -11,9 +11,9 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1, 2.2 et 2.3 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | 2.3 Jetons et ajout du dépôt (nouvelles tentatives Polly, jetons chiffrés, tables dépôts/synchronisations/activité, adaptateurs GitHub et GitLab, `POST /projects/{id}/repository`), branche `feat/2-3-repository` (basée sur `feat/2-2-detection`) |
-| Prochaine tâche | 2.4 Analyse (Hangfire, `SyncOrchestrator`) — après relecture et fusion de 2.1, 2.2 et 2.3 |
+| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.4 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
+| Dernière tâche terminée | 2.4 Analyse (Hangfire, `SyncOrchestrator`, collecte GitHub/GitLab, écran « Analyse en cours »), branche `feat/2-4-analysis` |
+| Prochaine tâche | Test manuel de 2.4 par l'utilisateur, puis 2.5 KPI d'activité (sur son feu vert) |
 | Blocages | — |
 | Dernière mise à jour | 15/12/2026 |
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 90 % |
 | 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 90 % |
-| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 50 % |
+| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 70 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
 | 4. DevSecOps, CD, finitions, documentation | 22/12 → 26/12 | 🎯 Séance 3 — 26/12/2026 | 0 % |
 | 5. Objectifs bonus | après le 26/12 | — | 0 % |
@@ -133,14 +133,15 @@
 - [ ] B — Page Profil > « Mes jetons d'accès ».
 
 ### 2.4 Analyse (synchronisation)
-- [ ] 🎯 A — Installer Hangfire (stockage PostgreSQL), tableau de bord `/hangfire` en développement uniquement.
-- [ ] 🎯 A — `SyncOrchestrator` : collecte complète puis incrémentale (curseurs), UPSERT idempotent, états PENDING → RUNNING → SUCCESS/PARTIAL/FAILED, état du projet mis à jour (EF-34, EF-35).
-- [ ] 🎯 A — Collecte GitHub : commits (avec stats), PR + premier commit, revues, workflow runs, déploiements + statuts, releases, issues, branches.
-- [ ] 🎯 A — Collecte GitLab : commits (`with_stats`), MR, approbations, pipelines, déploiements, releases, issues, branches.
-- [ ] 🎯 A — Gestion des quotas (PARTIAL + replanification) et des erreurs (401 → ACCÈS_PERDU, 404 → introuvable) (EF-36).
-- [ ] 🎯 A — `POST /projects/{id}/sync`, `GET /projects/{id}/sync-jobs`, `GET /sync-jobs/{id}` avec progression par ressource (EF-32).
-- [ ] 🎯 A — Tests d'intégration des adaptateurs avec WireMock.Net (réponses JSON enregistrées) et test d'idempotence.
-- [ ] 🎯 B — Écran « Analyse en cours » avec progression (interrogation toutes les 2 s), bouton « Resynchroniser ».
+- [x] 🎯 A — Installer Hangfire (stockage PostgreSQL), tableau de bord `/hangfire` en développement uniquement.
+- [x] 🎯 A — `SyncOrchestrator` : collecte complète puis incrémentale (curseurs), UPSERT idempotent, états PENDING → RUNNING → SUCCESS/PARTIAL/FAILED, état du projet mis à jour (EF-34, EF-35).
+- [x] 🎯 A — Collecte GitHub : commits (avec stats), PR + premier commit, revues, workflow runs, déploiements + statuts, releases, issues, branches.
+- [x] 🎯 A — Collecte GitLab : commits (`with_stats`), MR, approbations, pipelines, déploiements, releases, issues, branches.
+- [x] 🎯 A — Gestion des quotas (PARTIAL + replanification) et des erreurs (401 → ACCÈS_PERDU, 404 → introuvable) (EF-36).
+- [x] 🎯 A — `POST /projects/{id}/sync`, `GET /projects/{id}/sync-jobs`, `GET /sync-jobs/{id}` avec progression par ressource (EF-32).
+- [x] 🎯 A — Tests d'intégration des adaptateurs avec WireMock.Net (réponses JSON enregistrées) et test d'idempotence. *(Fait avec notre faux fournisseur `FakeProviderApi` (réponses JSON enregistrées) à la place de WireMock.Net : même principe, sans paquet de plus.)*
+- [x] 🎯 B — Écran « Analyse en cours » avec progression (interrogation toutes les 2 s), bouton « Resynchroniser ».
+- [x] B — Page du projet : bouton « Supprimer le projet » avec confirmation (dépôt, analyses et données effacés en cascade). *(Ajout demandé pendant le test manuel de 2.4.)*
 
 ### 2.5 KPI d'activité (MVP)
 - [ ] 🎯 A — `MetricsService` : KPI commits (total, par semaine, carte jour × heure, taille, churn).

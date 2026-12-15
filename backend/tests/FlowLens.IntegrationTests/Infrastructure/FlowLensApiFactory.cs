@@ -1,4 +1,5 @@
 using FlowLens.Application.Email;
+using FlowLens.Application.Sync;
 using FlowLens.Infrastructure.Persistence;
 using FlowLens.Infrastructure.Providers;
 using FlowLens.Infrastructure.Repositories;
@@ -25,6 +26,8 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
 
     public FakeProviderApi ProviderApi { get; } = new();
 
+    public FakeSyncScheduler SyncScheduler { get; } = new();
+
     public HttpClient CreateHttpsClient(bool handleCookies = true) => CreateClient(new WebApplicationFactoryClientOptions
     {
         // The refresh cookie is Secure: it is only stored and sent over https.
@@ -37,6 +40,7 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", "Host=not-used-by-tests");
+        builder.UseSetting("BackgroundJobs:Enabled", "false");
         builder.UseSetting("Jwt:SigningKey", "tests-only-" + new string('k', 48));
         builder.UseSetting("RateLimiting:AuthPermitLimit", "10000");
 
@@ -46,6 +50,8 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase(_databaseName));
 
+            services.RemoveAll<ISyncJobScheduler>();
+            services.AddSingleton<ISyncJobScheduler>(SyncScheduler);
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
 
@@ -57,5 +63,12 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
             // Keep the 3 retries but without waiting between them, so tests stay fast.
             services.PostConfigureAll<HttpStandardResilienceOptions>(options => options.Retry.Delay = TimeSpan.Zero);
         });
+    }
+
+    /// <summary>Runs a synchronisation job the way the background worker does: its own scope, no logged-in user.</summary>
+    public async Task RunSyncAsync(Guid syncJobId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ISyncOrchestrator>().RunAsync(syncJobId);
     }
 }

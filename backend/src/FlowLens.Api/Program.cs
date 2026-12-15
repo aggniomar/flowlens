@@ -9,6 +9,7 @@ using FlowLens.Infrastructure.Auth;
 using FlowLens.Infrastructure.Options;
 using FlowLens.Infrastructure.Persistence;
 using FluentValidation;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -97,6 +98,12 @@ try
     {
         app.MapOpenApi();
         app.MapScalarApiReference();
+
+        // Lists the background jobs and can relaunch them: local requests only, never in production.
+        if (app.Configuration.GetValue("BackgroundJobs:Enabled", true))
+        {
+            app.UseHangfireDashboard("/hangfire");
+        }
     }
 
     app.UseHttpsRedirection();
