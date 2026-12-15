@@ -1,5 +1,6 @@
 using FlowLens.Application.Email;
 using FlowLens.Infrastructure.Persistence;
+using FlowLens.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -19,6 +20,8 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
     private readonly string _databaseName = $"flowlens-tests-{Guid.NewGuid()}";
 
     public FakeEmailSender Emails { get; } = new();
+
+    public FakeProviderApi ProviderApi { get; } = new();
 
     public HttpClient CreateHttpsClient(bool handleCookies = true) => CreateClient(new WebApplicationFactoryClientOptions
     {
@@ -43,6 +46,9 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
+
+            services.AddHttpClient(RepositoryLinkDetector.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => ProviderApi);
         });
     }
 }
