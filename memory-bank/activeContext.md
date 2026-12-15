@@ -1,8 +1,9 @@
 # Contexte actuel (à réécrire à la fin de chaque tâche)
 
 - Date : 15/12/2026.
-- 2.1 Projets terminée sur la branche `feat/2-1-projets` : entité `Project` + migration `AddProjects`, filtre global EF Core sur l'utilisateur courant (`ICurrentUser` / `HttpCurrentUser`), CRUD `/api/v1/projects` (404 pour le projet d'un autre utilisateur, 409 `project-name-taken`), page « Mes projets » en cartes, page `/projects/new` (assistant étape 1).
-- Reste pour la Phase 1 : répétition de la démonstration de la séance 1 et tag `v0.1.0` (fait par les humains).
-- **Prochaine case** : Phase 2, 2.2 « `RepositoryLinkDetector` : normalisation des liens et hôtes connus (EF-18, EF-19) ».
-- Décisions : état stocké en texte avec les valeurs `Empty`, `Analyzing`, `Ready`, `Failed`, `AccessLost` (ERREUR = `Failed`, pour éviter le mot réservé `Error`) ; `ProjectResponse` a déjà `provider`, `isPrivate`, `lastSyncAt` (null tant qu'aucun dépôt n'est lié) ; PATCH partiel (champ null = inchangé, description vide = effacée) ; les migrations sont marquées `generated_code` dans `.editorconfig` (les analyseurs ne s'y appliquent plus).
-- Après la création, l'assistant ouvre `/projects/{id}` (page provisoire) : l'étape 2 « Lien du dépôt » viendra en 2.2.
+- Branches : `feat/2-1-projets` (2.1, PR à fusionner) puis `feat/2-2-detection` (2.2, construite au-dessus de 2.1).
+- 2.2 faite : `RepositoryLinkParser` (Application, sans réseau) normalise le lien ; `RepositoryLinkDetector` (Infrastructure) reconnaît github.com / gitlab.com / bitbucket.org, sonde les autres hôtes (GitLab auto-hébergé via `/api/v4/version`, GitHub Enterprise via `/api/v3/meta`, résultat en cache 1 h), puis appelle l'API sans jeton : 200 → public, 401/403/404 → jeton requis. Client HTTP nommé `repository-probe` protégé par `SsrfGuard` (IP privées/locales refusées à la connexion, pas de redirection, délai `Detection:ProbeTimeoutSeconds` = 5 s). Endpoint `POST /api/v1/projects/{id}/repository/detect` (ne sauvegarde rien). Frontend : `/projects/{id}/repository` = étapes 2 et 3 de l'assistant (détection en direct, guide de jeton par fournisseur).
+- Nouveaux `ErrorKind` : `Unprocessable` (422) et `Unavailable` (503).
+- Tests : `FakeProviderApi` remplace GitHub/GitLab/Bitbucket dans les tests d'intégration (aucun appel internet).
+- **Prochaine case** : 2.3 « Entité `ProviderCredential` + `ITokenProtector` ». L'étape 3 de l'assistant attend 2.3 pour envoyer le jeton et proposer un jeton déjà enregistré.
+- Limite connue : sans jeton, l'API GitHub accepte 60 requêtes/heure par adresse IP (le jeton technique de la plateforme, en 2.3, lève cette limite).
