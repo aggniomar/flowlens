@@ -11,9 +11,9 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 1 — Comptes (code backend et frontend terminé, mise en route locale restante) |
-| Dernière tâche terminée | 1.3 Endpoints d'authentification (+ tests) et 1.4 pages d'authentification, sur la branche `feat/phase-1-accounts` |
-| Prochaine tâche | 1.5 Répéter la démonstration (inscription → Mailpit → confirmation → connexion), fusionner la PR Phase 1, tag `v0.1.0` |
+| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 terminée ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
+| Dernière tâche terminée | 2.1 Projets (entité, filtre par utilisateur, CRUD `/api/v1/projects`, page « Mes projets », assistant étape 1), branche `feat/2-1-projets` |
+| Prochaine tâche | 2.2 Détection du lien (première case) |
 | Blocages | — |
 | Dernière mise à jour | 15/12/2026 |
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 90 % |
 | 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 90 % |
-| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 0 % |
+| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 15 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
 | 4. DevSecOps, CD, finitions, documentation | 22/12 → 26/12 | 🎯 Séance 3 — 26/12/2026 | 0 % |
 | 5. Objectifs bonus | après le 26/12 | — | 0 % |
@@ -106,11 +106,11 @@
 ## Phase 2 — Projets, détection du lien, GitHub et GitLab (16/12 → 19/12) — 🎯 Séance 2
 
 ### 2.1 Projets
-- [ ] 🎯 A — Entité `Project` (nom, description, état VIDE / EN_ANALYSE / PRÊT / ERREUR / ACCÈS_PERDU), unicité `(user_id, name)` ; migration.
-- [ ] 🎯 A — Filtre global EF Core « projets de l'utilisateur courant » + 404 sur un projet d'un autre utilisateur (EF-17).
-- [ ] 🎯 A — `GET/POST /projects`, `GET/PATCH/DELETE /projects/{id}` (EF-13 à EF-16).
-- [ ] 🎯 B — Page « Mes projets » : cartes (nom, fournisseur, public/privé, état, dernière synchro), état vide, bouton « Nouveau projet ».
-- [ ] 🎯 B — Assistant « Nouveau projet » étape 1 : nom + description.
+- [x] 🎯 A — Entité `Project` (nom, description, état VIDE / EN_ANALYSE / PRÊT / ERREUR / ACCÈS_PERDU), unicité `(user_id, name)` ; migration.
+- [x] 🎯 A — Filtre global EF Core « projets de l'utilisateur courant » + 404 sur un projet d'un autre utilisateur (EF-17).
+- [x] 🎯 A — `GET/POST /projects`, `GET/PATCH/DELETE /projects/{id}` (EF-13 à EF-16).
+- [x] 🎯 B — Page « Mes projets » : cartes (nom, fournisseur, public/privé, état, dernière synchro), état vide, bouton « Nouveau projet ».
+- [x] 🎯 B — Assistant « Nouveau projet » étape 1 : nom + description.
 
 ### 2.2 Détection du lien
 - [ ] 🎯 A — `RepositoryLinkDetector` : normalisation (https, `.git`, SSH `git@hôte:chemin`, `/tree/…`, `/-/tree/…`, `/src/…`) et hôtes connus (github.com, gitlab.com, bitbucket.org) (EF-18, EF-19).
