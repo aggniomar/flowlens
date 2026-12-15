@@ -29,7 +29,7 @@ Tu es l'assistant de développement d'un binôme d'étudiants (projet de fin d'a
 ## Pile technique
 
 - Backend : **.NET 10**, ASP.NET Core Web API, C#, EF Core 10 + Npgsql, ASP.NET Core Identity + JWT (access 15 min, refresh 7 j en cookie HttpOnly), Hangfire (PostgreSQL), FluentValidation, Serilog, Polly, MailKit, OpenAPI + Scalar.
-- Frontend : **React 18 + TypeScript + Vite**, React Router, TanStack Query, React Hook Form + Zod, Tailwind CSS + shadcn/ui, Recharts.
+- Frontend : **React 19 + TypeScript + Vite**, React Router, TanStack Query, React Hook Form + Zod, Tailwind CSS + shadcn/ui, Recharts.
 - Base de données : **PostgreSQL 16**.
 - Tests : xUnit, FluentAssertions, NSubstitute, WireMock.Net, Testcontainers ; Vitest + Testing Library.
 - CI/CD : GitHub Actions (`ci.yml`, `security.yml`, `cd.yml`), images dans GHCR, déploiement SSH **sans Docker Compose** (`deploy/deploy.sh`).
@@ -70,3 +70,10 @@ frontend/src/
 - Webhooks : comparaison de signature en temps constant (`CryptographicOperations.FixedTimeEquals`).
 - Détection de lien : HTTPS uniquement, refus des adresses IP privées/locales (anti-SSRF), délai 5 s.
 - Ne lance jamais de commande destructive (`git push --force`, suppression de base de données, `rm -rf`) sans accord explicite.
+
+## Autres fichiers de guidage
+- `01-garde-fous.md` : ce qu'il ne faut jamais faire (toujours actif).
+- `02-memory-bank.md` : lire/mettre à jour `memory-bank/` à chaque tâche.
+- `backend-patterns.md` / `frontend-patterns.md` : modèles de code, chargés quand tu travailles dans `backend/` ou `frontend/`.
+- Workflows (`/analyser-tache.md`, `/nouvelle-entite.md`, `/nouvel-endpoint.md`, `/nouvelle-page.md`, `/terminer-tache.md`) dans `.clinerules/workflows/`.
+- Skills dans `.cline/skills/` : `ef-core-migration`, `isolation-utilisateur`, `tests-flowlens`.
