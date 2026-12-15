@@ -13,8 +13,8 @@
 |---|---|
 | Phase en cours | Phase 1 — Comptes (code backend et frontend terminé, mise en route locale restante) |
 | Dernière tâche terminée | 1.3 Endpoints d'authentification (+ tests) et 1.4 pages d'authentification, sur la branche `feat/phase-1-accounts` |
-| Prochaine tâche | 1.1 Appliquer `InitIdentity` (user-secrets `ConnectionStrings:Default` et `Jwt:SigningKey`) ; 1.2 installer Mailpit ; 1.5 répéter la démonstration ; 0.4 fusionner la PR du garde-fou et protéger `main` |
-| Blocages | Mot de passe PostgreSQL local à fournir ; Mailpit non installé |
+| Prochaine tâche | 1.5 Répéter la démonstration (inscription → Mailpit → confirmation → connexion), fusionner la PR Phase 1, tag `v0.1.0` |
+| Blocages | — |
 | Dernière mise à jour | 15/12/2026 |
 
 ## Vue d'ensemble
@@ -22,7 +22,7 @@
 | Phase | Période | Jalon | Avancement |
 |---|---|---|---|
 | 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 90 % |
-| 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 80 % |
+| 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 90 % |
 | 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 0 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
 | 4. DevSecOps, CD, finitions, documentation | 22/12 → 26/12 | 🎯 Séance 3 — 26/12/2026 | 0 % |
@@ -69,11 +69,11 @@
 ### 1.1 Modèle et Identity
 - [x] 🎯 A — Entité `User` (hérite de `IdentityUser<Guid>`) avec informations personnelles (prénom, nom, téléphone, poste) et objet valeur `CompanyInfo` (raison sociale, secteur, taille, pays, ville, adresse, site web, identifiant légal) ; `RefreshToken`.
 - [x] 🎯 A — Configurer ASP.NET Core Identity (règles de mot de passe EF-02, verrouillage 5 essais / 15 min, `RequireConfirmedEmail`).
-- [ ] 🎯 A — Migration `InitIdentity` appliquée en local. *(migration générée ; à appliquer avec `dotnet ef database update` une fois les user-secrets posés.)*
+- [x] 🎯 A — Migration `InitIdentity` appliquée en local.
 
 ### 1.2 E-mail
 - [x] 🎯 B — Interface `IEmailSender` + implémentation MailKit, configuration `Smtp__*`.
-- [ ] 🎯 B — Installer et lancer Mailpit en local.
+- [x] 🎯 B — Installer et lancer Mailpit en local.
 - [x] 🎯 B — Modèles HTML d'e-mail : confirmation de compte, réinitialisation du mot de passe.
 
 ### 1.3 Endpoints d'authentification

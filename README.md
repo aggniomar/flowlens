@@ -38,8 +38,7 @@ Prérequis : .NET SDK 10, Node.js LTS, PostgreSQL 16+, `dotnet-ef`, [Mailpit](ht
 ```powershell
 # 1. Secrets locaux (jamais dans Git) : base de données et clé de signature JWT
 cd backend
-dotnet user-secrets --project src/FlowLens.Api set "ConnectionStrings:Default" "Host=localhost;Database=flowlens;Username=postgres;Password=<mot de passe>"
-dotnet user-secrets --project src/FlowLens.Api set "Jwt:SigningKey" ([Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)))
+powershell -ExecutionPolicy Bypass -File scripts/setup-dev-secrets.ps1 -DbPassword <mot de passe postgres>
 
 # 2. Base de données (crée la base si besoin et applique les migrations)
 dotnet ef database update --project src/FlowLens.Infrastructure --startup-project src/FlowLens.Api
