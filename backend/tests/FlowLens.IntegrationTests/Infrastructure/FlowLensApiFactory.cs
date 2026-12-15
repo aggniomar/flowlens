@@ -1,5 +1,6 @@
 using FlowLens.Application.Email;
 using FlowLens.Infrastructure.Persistence;
+using FlowLens.Infrastructure.Providers;
 using FlowLens.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 
 namespace FlowLens.IntegrationTests.Infrastructure;
 
@@ -49,6 +51,11 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
 
             services.AddHttpClient(RepositoryLinkDetector.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => ProviderApi);
+            services.AddHttpClient(GitProviderBase.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => ProviderApi);
+
+            // Keep the 3 retries but without waiting between them, so tests stay fast.
+            services.PostConfigureAll<HttpStandardResilienceOptions>(options => options.Retry.Delay = TimeSpan.Zero);
         });
     }
 }

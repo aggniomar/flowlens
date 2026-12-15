@@ -39,4 +39,39 @@ public static class RepositoryErrors
         "provider-rate-limited",
         "L'hébergeur limite temporairement les requêtes. Réessayez dans quelques minutes.",
         ErrorKind.Unavailable);
+
+    public static readonly AppError ProviderNotSupportedYet = new(
+        "provider-not-supported-yet",
+        "Ce fournisseur est reconnu mais pas encore pris en charge pour l'analyse (Bitbucket : bientôt).",
+        ErrorKind.Unprocessable);
+
+    public static readonly AppError ProjectHasRepository = new(
+        "project-has-repository",
+        "Ce projet a déjà un dépôt.",
+        ErrorKind.Conflict);
+
+    public static readonly AppError AlreadyAdded = new(
+        "repository-already-added",
+        "Ce dépôt est déjà dans l'un de vos projets.",
+        ErrorKind.Conflict);
+
+    public static readonly AppError TokenRequired = new(
+        "token-required",
+        "Ce dépôt est privé (ou introuvable) : fournissez un jeton d'accès.",
+        ErrorKind.Unprocessable);
+
+    public static readonly AppError InvalidToken = new(
+        "invalid-token",
+        "Le fournisseur refuse ce jeton (invalide, expiré ou révoqué).",
+        ErrorKind.Unprocessable);
+
+    public static readonly AppError CredentialHostMismatch = new(
+        "credential-host-mismatch",
+        "Ce jeton enregistré appartient à un autre hébergeur.",
+        ErrorKind.Unprocessable);
+
+    public static readonly AppError NotAccessible = new(
+        "repository-not-accessible",
+        "Dépôt introuvable ou droits insuffisants.",
+        ErrorKind.Unprocessable);
 }

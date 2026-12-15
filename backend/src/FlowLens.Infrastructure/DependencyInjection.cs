@@ -1,17 +1,23 @@
 using System.Text;
 using FlowLens.Application.Auth;
+using FlowLens.Application.Common;
+using FlowLens.Application.Credentials;
 using FlowLens.Application.Email;
 using FlowLens.Application.Profile;
 using FlowLens.Application.Projects;
+using FlowLens.Application.Providers;
 using FlowLens.Application.Repositories;
 using FlowLens.Domain.Users;
 using FlowLens.Infrastructure.Auth;
+using FlowLens.Infrastructure.Credentials;
 using FlowLens.Infrastructure.Email;
 using FlowLens.Infrastructure.Options;
 using FlowLens.Infrastructure.Persistence;
 using FlowLens.Infrastructure.Profile;
 using FlowLens.Infrastructure.Projects;
+using FlowLens.Infrastructure.Providers;
 using FlowLens.Infrastructure.Repositories;
+using FlowLens.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +25,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Polly;
 
 namespace FlowLens.Infrastructure;
 
@@ -96,8 +103,37 @@ public static class DependencyInjection
                 AllowAutoRedirect = false,
                 ConnectCallback = SsrfGuard.ConnectAsync,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            })
+            // 3 retries with exponential backoff (+ jitter) on network errors, timeouts, 408, 429 and 5xx; Retry-After is
+            // honoured. 10 s per attempt, 30 s in all. 401/403/404 are never retried: they are answers, not failures.
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.MaxRetryAttempts = 3;
+                options.Retry.BackoffType = DelayBackoffType.Exponential;
+                options.Retry.UseJitter = true;
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
             });
         services.AddScoped<IRepositoryLinkDetector, RepositoryLinkDetector>();
+
+        // Provider adapters (2.3). Tokens are encrypted with Data Protection before they are stored.
+        services.AddOptions<GitHubOptions>().Bind(configuration.GetSection(GitHubOptions.SectionName));
+        services.AddHttpClient(GitProviderBase.HttpClientName, client =>
+            {
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowLens/1.0");
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                ConnectCallback = SsrfGuard.ConnectAsync,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            });
+        services.AddScoped<IGitProvider, GitHubProvider>();
+        services.AddScoped<IGitProvider, GitLabProvider>();
+        services.AddScoped<IGitProviderFactory, GitProviderFactory>();
+        services.AddSingleton<ITokenProtector, DataProtectionTokenProtector>();
+        services.AddScoped<ICredentialService, CredentialService>();
         services.AddScoped<IProjectRepositoryService, ProjectRepositoryService>();
 
         return services;

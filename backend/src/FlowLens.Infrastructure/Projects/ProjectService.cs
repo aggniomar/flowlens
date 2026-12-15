@@ -1,6 +1,7 @@
 using FlowLens.Application.Common;
 using FlowLens.Application.Projects;
 using FlowLens.Domain.Projects;
+using FlowLens.Domain.Repositories;
 using FlowLens.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -23,14 +24,19 @@ public sealed partial class ProjectService(
             .AsNoTracking()
             .OrderByDescending(p => p.UpdatedAt)
             .ToListAsync(cancellationToken);
+        var ids = projects.Select(p => p.Id).ToList();
+        var repositories = await db.Repositories
+            .AsNoTracking()
+            .Where(r => ids.Contains(r.ProjectId))
+            .ToDictionaryAsync(r => r.ProjectId, cancellationToken);
 
-        return projects.Select(ToResponse).ToList();
+        return projects.Select(p => ToResponse(p, repositories.GetValueOrDefault(p.Id))).ToList();
     }
 
     public async Task<Result<ProjectResponse>> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
-        return project is null ? ProjectErrors.NotFound : ToResponse(project);
+        return project is null ? ProjectErrors.NotFound : ToResponse(project, await RepositoryOfAsync(id, cancellationToken));
     }
 
     public async Task<Result<ProjectResponse>> CreateAsync(CreateProjectRequest request, CancellationToken cancellationToken = default)
@@ -61,7 +67,7 @@ public sealed partial class ProjectService(
         }
 
         LogProjectCreated(logger, project.Id, userId);
-        return ToResponse(project);
+        return ToResponse(project, repository: null);
     }
 
     public async Task<Result<ProjectResponse>> UpdateAsync(Guid id, UpdateProjectRequest request, CancellationToken cancellationToken = default)
@@ -94,7 +100,7 @@ public sealed partial class ProjectService(
             return ProjectErrors.NameTaken;
         }
 
-        return ToResponse(project);
+        return ToResponse(project, await RepositoryOfAsync(id, cancellationToken));
     }
 
     public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -113,8 +119,20 @@ public sealed partial class ProjectService(
         return Result.Success();
     }
 
-    private static ProjectResponse ToResponse(Project p) =>
-        new(p.Id, p.Name, p.Description, p.Status.ToString(), Provider: null, IsPrivate: null, LastSyncAt: null, p.CreatedAt, p.UpdatedAt);
+    /// <summary>Provider, visibility and last sync come from the linked repository (null while there is none).</summary>
+    private static ProjectResponse ToResponse(Project p, Repository? repository) => new(
+        p.Id,
+        p.Name,
+        p.Description,
+        p.Status.ToString(),
+        repository?.Provider.ToString(),
+        repository?.IsPrivate,
+        repository?.LastSyncedAt,
+        p.CreatedAt,
+        p.UpdatedAt);
+
+    private Task<Repository?> RepositoryOfAsync(Guid projectId, CancellationToken cancellationToken) =>
+        db.Repositories.AsNoTracking().SingleOrDefaultAsync(r => r.ProjectId == projectId, cancellationToken);
 
     private static string? Normalize(string? description) =>
         string.IsNullOrWhiteSpace(description) ? null : description.Trim();

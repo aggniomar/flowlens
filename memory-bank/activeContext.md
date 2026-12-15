@@ -1,9 +1,10 @@
 # Contexte actuel (à réécrire à la fin de chaque tâche)
 
 - Date : 15/12/2026.
-- Branches : `feat/2-1-projets` (2.1, PR à fusionner) puis `feat/2-2-detection` (2.2, construite au-dessus de 2.1).
-- 2.2 faite : `RepositoryLinkParser` (Application, sans réseau) normalise le lien ; `RepositoryLinkDetector` (Infrastructure) reconnaît github.com / gitlab.com / bitbucket.org, sonde les autres hôtes (GitLab auto-hébergé via `/api/v4/version`, GitHub Enterprise via `/api/v3/meta`, résultat en cache 1 h), puis appelle l'API sans jeton : 200 → public, 401/403/404 → jeton requis. Client HTTP nommé `repository-probe` protégé par `SsrfGuard` (IP privées/locales refusées à la connexion, pas de redirection, délai `Detection:ProbeTimeoutSeconds` = 5 s). Endpoint `POST /api/v1/projects/{id}/repository/detect` (ne sauvegarde rien). Frontend : `/projects/{id}/repository` = étapes 2 et 3 de l'assistant (détection en direct, guide de jeton par fournisseur).
-- Nouveaux `ErrorKind` : `Unprocessable` (422) et `Unavailable` (503).
-- Tests : `FakeProviderApi` remplace GitHub/GitLab/Bitbucket dans les tests d'intégration (aucun appel internet).
-- **Prochaine case** : 2.3 « Entité `ProviderCredential` + `ITokenProtector` ». L'étape 3 de l'assistant attend 2.3 pour envoyer le jeton et proposer un jeton déjà enregistré.
-- Limite connue : sans jeton, l'API GitHub accepte 60 requêtes/heure par adresse IP (le jeton technique de la plateforme, en 2.3, lève cette limite).
+- Méthode choisie par l'utilisateur : une étape = une branche, puis une explication complète ; il relit et fusionne lui-même avant l'étape suivante. Ne pas commencer 2.4 sans son accord.
+- Branches empilées : `feat/2-1-projets` → `feat/2-2-detection` → `feat/2-3-repository` (fusionner dans cet ordre).
+- 2.3 faite : `ProviderCredential` (un jeton par utilisateur et par hôte, chiffré par `ITokenProtector` = Data Protection), `Repository` (un par projet), `SyncJob`, tables d'activité (`commits`, `pull_requests`, `reviews`, `pipeline_runs`, `deployments`, `releases`, `issues`, `branches`) avec index uniques pour l'idempotence ; migration `AddRepositoriesAndActivity`. Filtres globaux : credentials par `UserId`, repositories et sync_jobs via `Project.UserId`. `IGitProvider` + `GitHubProvider` / `GitLabProvider` (client `git-provider` protégé par `SsrfGuard`, pagination `Link` / `X-Next-Page`, quotas → `ProviderException`). `POST /api/v1/projects/{id}/repository` → 202 `{repositoryId, syncJobId}`, le projet passe « Analyzing ». `GET /api/v1/credentials`, `DELETE /api/v1/credentials/{id}`.
+- `GitHub:PlatformToken` (user-secrets, facultatif) : jeton technique pour lire les dépôts publics de github.com.
+- Nouvelles tentatives : paquet `Microsoft.Extensions.Http.Resilience` 10.11.1 (accord de l'utilisateur), `AddStandardResilienceHandler` sur le client `git-provider` : 3 tentatives exponentielles, 10 s par essai, 30 s au total. Dans les tests, délai à zéro (`PostConfigureAll`).
+- **Prochaine étape** : 2.4 Analyse : Hangfire, `SyncOrchestrator` qui traite les `SyncJob` « Pending » (aujourd'hui personne ne les traite : le projet reste « En analyse »).
+- Astuce : si l'API tourne pendant un build, utiliser `dotnet build --artifacts-path <dossier>` pour éviter les fichiers verrouillés.

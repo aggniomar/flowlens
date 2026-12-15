@@ -4,12 +4,11 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { FormField } from '@/components/form/FormField'
-import { Alert } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { AddRepositoryPanel } from './AddRepositoryPanel'
 import { ProviderBadge } from './ProviderBadge'
 import { repositoryApi } from './repositoryApi'
-import { TokenGuide } from './TokenGuide'
 import { useDebouncedValue } from './useDebouncedValue'
 import { WizardSteps } from './WizardSteps'
 
@@ -22,13 +21,12 @@ function errorMessage(error: unknown) {
 
 /**
  * "Nouveau projet", steps 2 and 3 (EF-18 to EF-20): the pasted link is detected as the user types
- * (provider, public or private). A private repository shows step 3: the token field and a guide.
- * Saving the repository and starting the analysis come with Phase 2.3.
+ * (provider, public or private). A private repository shows step 3: a token, new or saved.
+ * Then the repository is added and its first analysis queued (`AddRepositoryPanel`).
  */
 export function RepositoryStepPage() {
   const { id = '' } = useParams()
   const [url, setUrl] = useState('')
-  const [token, setToken] = useState('')
   const link = useDebouncedValue(url.trim())
 
   const detection = useQuery({
@@ -98,37 +96,11 @@ export function RepositoryStepPage() {
             </p>
           )}
 
-          {result.isPublic ? (
-            <Alert variant="success">Dépôt public : aucun jeton n’est nécessaire.</Alert>
-          ) : (
-            <>
-              <p className="text-sm">
-                {result.provider} n’a pas répondu sans jeton : le dépôt est privé, ou le lien est
-                faux. Fournissez un jeton d’accès en lecture.
-              </p>
-              <FormField id="token" label="Jeton d’accès">
-                <Input
-                  id="token"
-                  type="password"
-                  autoComplete="off"
-                  value={token}
-                  onChange={(event) => setToken(event.target.value)}
-                />
-              </FormField>
-              <TokenGuide detection={result} />
-            </>
-          )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button disabled title="Disponible avec l’étape 2.3">
-              Ajouter le dépôt et lancer l’analyse
-            </Button>
-            <span className="text-xs text-muted-foreground">Bientôt disponible.</span>
-          </div>
+          <AddRepositoryPanel projectId={id} url={link} detection={result} />
         </div>
       )}
 
-      <Link to={`/projects/${id}`} className={buttonVariants({ variant: 'outline' })}>
+      <Link to="/projects" className={buttonVariants({ variant: 'outline' })}>
         Terminer plus tard
       </Link>
     </section>
