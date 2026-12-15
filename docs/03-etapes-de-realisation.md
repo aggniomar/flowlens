@@ -11,9 +11,9 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 et 2.2 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | 2.2 Détection du lien (normalisation, fournisseur, visibilité, anti-SSRF, `POST /projects/{id}/repository/detect`, assistant étapes 2 et 3), branche `feat/2-2-detection` (basée sur `feat/2-1-projets`) |
-| Prochaine tâche | 2.3 Jetons et ajout du dépôt (entité `ProviderCredential`, `ITokenProtector`) |
+| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1, 2.2 et 2.3 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
+| Dernière tâche terminée | 2.3 Jetons et ajout du dépôt (jetons chiffrés, tables dépôts/synchronisations/activité, adaptateurs GitHub et GitLab, `POST /projects/{id}/repository`), branche `feat/2-3-repository` (basée sur `feat/2-2-detection`) |
+| Prochaine tâche | 2.3 : nouvelles tentatives automatiques (Polly), puis 2.4 Analyse (Hangfire, `SyncOrchestrator`) |
 | Blocages | — |
 | Dernière mise à jour | 15/12/2026 |
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 90 % |
 | 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 90 % |
-| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 30 % |
+| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 50 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
 | 4. DevSecOps, CD, finitions, documentation | 22/12 → 26/12 | 🎯 Séance 3 — 26/12/2026 | 0 % |
 | 5. Objectifs bonus | après le 26/12 | — | 0 % |
@@ -119,17 +119,17 @@
 - [x] 🎯 A — Tests unitaires du détecteur : au moins 15 formats de liens différents.
 - [x] 🎯 A — `POST /projects/{id}/repository/detect`.
 - [x] 🎯 B — Assistant étape 2 : champ « Lien du dépôt », détection en direct (logo du fournisseur, public/privé).
-- [ ] 🎯 B — Assistant étape 3 (si privé) : champ jeton, guide par fournisseur avec les droits à cocher, choix d'un jeton déjà enregistré. *(Fait : champ jeton et guide par fournisseur. Reste, avec 2.3 : choix d'un jeton enregistré et envoi du jeton.)*
+- [x] 🎯 B — Assistant étape 3 (si privé) : champ jeton, guide par fournisseur avec les droits à cocher, choix d'un jeton déjà enregistré.
 
 ### 2.3 Jetons et ajout du dépôt
-- [ ] 🎯 A — Entité `ProviderCredential` (utilisateur + hébergeur, unique) ; `ITokenProtector` (Data Protection, clés persistées).
-- [ ] 🎯 A — Entités `Repository`, `SyncJob` et tables d'événements (`Commit`, `PullRequest`, `Review`, `PipelineRun`, `Deployment`, `Release`, `Issue`, `Branch`) avec contraintes d'unicité et index ; migration.
-- [ ] 🎯 A — Interface `IGitProvider` et modèles communs (`RemoteRepository`, `RemoteCommit`, …).
-- [ ] 🎯 A — `GitHubProvider` (adresse de base configurable), pagination `Link`, quotas ; jeton technique de la plateforme pour les dépôts publics.
-- [ ] 🎯 A — `GitLabProvider` (adresse de base configurable), pagination `X-Next-Page`, sous-groupes.
+- [x] 🎯 A — Entité `ProviderCredential` (utilisateur + hébergeur, unique) ; `ITokenProtector` (Data Protection, clés persistées).
+- [x] 🎯 A — Entités `Repository`, `SyncJob` et tables d'événements (`Commit`, `PullRequest`, `Review`, `PipelineRun`, `Deployment`, `Release`, `Issue`, `Branch`) avec contraintes d'unicité et index ; migration.
+- [x] 🎯 A — Interface `IGitProvider` et modèles communs (`RemoteRepository`, `RemoteCommit`, …). *(Les méthodes de collecte et `RemoteCommit`, `RemotePullRequest`… arrivent avec la collecte en 2.4.)*
+- [x] 🎯 A — `GitHubProvider` (adresse de base configurable), pagination `Link`, quotas ; jeton technique de la plateforme pour les dépôts publics.
+- [x] 🎯 A — `GitLabProvider` (adresse de base configurable), pagination `X-Next-Page`, sous-groupes.
 - [ ] 🎯 A — `HttpClientFactory` + Polly (3 tentatives, attente exponentielle).
-- [ ] 🎯 A — `POST /projects/{id}/repository` : vérification avec jeton, enregistrement chiffré, doublon 409, 422 si inaccessible, 202 + jobId (EF-21 à EF-24, EF-27).
-- [ ] A — `GET /credentials`, `PUT/DELETE /credentials/{id}` (EF-26) ; `PUT /projects/{id}/repository` (EF-25).
+- [x] 🎯 A — `POST /projects/{id}/repository` : vérification avec jeton, enregistrement chiffré, doublon 409, 422 si inaccessible, 202 + jobId (EF-21 à EF-24, EF-27).
+- [ ] A — `GET /credentials`, `PUT/DELETE /credentials/{id}` (EF-26) ; `PUT /projects/{id}/repository` (EF-25). *(Fait : `GET /credentials` et `DELETE /credentials/{id}`. Reste : `PUT`.)*
 - [ ] B — Page Profil > « Mes jetons d'accès ».
 
 ### 2.4 Analyse (synchronisation)
