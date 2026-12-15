@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FlowLens.Domain\FlowLens.Domain.csproj" />
     <ProjectReference Include="..\..\src\FlowLens.Application\FlowLens.Application.csproj" />
+    <ProjectReference Include="..\..\src\FlowLens.Infrastructure\FlowLens.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -14,5 +14,10 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // Same-origin calls in development: the refresh cookie (SameSite=Strict, path /api/v1/auth) just works.
+    proxy: {
+      '/api': 'http://localhost:5062',
+      '/health': 'http://localhost:5062',
+    },
   },
 })
