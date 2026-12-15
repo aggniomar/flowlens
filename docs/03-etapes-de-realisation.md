@@ -11,19 +11,19 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 0 — Fondations (code terminé, réglages GitHub restants) |
-| Dernière tâche terminée | 0.2 EF Core + Npgsql, `AppDbContext`, migration `InitialCreate` ; dépôt poussé sur GitHub, CI verte |
-| Prochaine tâche | 0.1 Configurer Cline (fournisseur Ollama, modèle `qwen3-coder-32k`) ; protéger `main` + Code security (GitHub) ; puis Phase 1.1 |
-| Blocages | — (job Gitleaks vert depuis le commit `cc50b99` ; modèles Ollama déplacés sur D:) |
-| Dernière mise à jour | 13/12/2026 |
+| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 et 2.2 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
+| Dernière tâche terminée | 2.2 Détection du lien (normalisation, fournisseur, visibilité, anti-SSRF, `POST /projects/{id}/repository/detect`, assistant étapes 2 et 3), branche `feat/2-2-detection` (basée sur `feat/2-1-projets`) |
+| Prochaine tâche | 2.3 Jetons et ajout du dépôt (entité `ProviderCredential`, `ITokenProtector`) |
+| Blocages | — |
+| Dernière mise à jour | 15/12/2026 |
 
 ## Vue d'ensemble
 
 | Phase | Période | Jalon | Avancement |
 |---|---|---|---|
-| 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 70 % |
-| 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 0 % |
-| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 0 % |
+| 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 90 % |
+| 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 90 % |
+| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 30 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
 | 4. DevSecOps, CD, finitions, documentation | 22/12 → 26/12 | 🎯 Séance 3 — 26/12/2026 | 0 % |
 | 5. Objectifs bonus | après le 26/12 | — | 0 % |
@@ -59,42 +59,42 @@
 - [x] 🎯 B — Écrire `.github/workflows/ci.yml` (jobs backend et frontend, voir dossier technique §12.3).
 - [x] 🎯 B — Écrire `.github/dependabot.yml` (nuget, npm, github-actions, docker ; hebdomadaire). *(docker commenté jusqu'aux Dockerfile de la Phase 4.)*
 - [x] 🎯 B — Écrire `.github/workflows/security.yml` avec le job Gitleaks (les autres jobs viennent en Phase 4, mais activer tôt permet de corriger au fil de l'eau).
-- [ ] 🎯 B — Ajouter `CI / backend`, `CI / frontend`, `Security / gitleaks` comme contrôles obligatoires sur `main`.
-- [ ] A+B — Première PR fusionnée avec pipeline vert. ✅ *Fin de la Phase 0.*
+- [ ] 🎯 B — Ajouter `CI / backend`, `CI / frontend`, `Security / gitleaks` comme contrôles obligatoires sur `main`. *(réglage GitHub à faire à la main : Settings → Rules → Rulesets ; ajouter aussi `CI / commit-messages`.)*
+- [ ] A+B — Première PR fusionnée avec pipeline vert. ✅ *Fin de la Phase 0.* *(branche `chore/commit-message-guard` poussée : ouvrir la PR et la fusionner.)*
 
 ---
 
 ## Phase 1 — Comptes (14/12 → 16/12) — 🎯 Séance 1
 
 ### 1.1 Modèle et Identity
-- [ ] 🎯 A — Entité `User` (hérite de `IdentityUser<Guid>`) avec informations personnelles (prénom, nom, téléphone, poste) et objet valeur `CompanyInfo` (raison sociale, secteur, taille, pays, ville, adresse, site web, identifiant légal) ; `RefreshToken`.
-- [ ] 🎯 A — Configurer ASP.NET Core Identity (règles de mot de passe EF-02, verrouillage 5 essais / 15 min, `RequireConfirmedEmail`).
-- [ ] 🎯 A — Migration `InitIdentity` appliquée en local.
+- [x] 🎯 A — Entité `User` (hérite de `IdentityUser<Guid>`) avec informations personnelles (prénom, nom, téléphone, poste) et objet valeur `CompanyInfo` (raison sociale, secteur, taille, pays, ville, adresse, site web, identifiant légal) ; `RefreshToken`.
+- [x] 🎯 A — Configurer ASP.NET Core Identity (règles de mot de passe EF-02, verrouillage 5 essais / 15 min, `RequireConfirmedEmail`).
+- [x] 🎯 A — Migration `InitIdentity` appliquée en local.
 
 ### 1.2 E-mail
-- [ ] 🎯 B — Interface `IEmailSender` + implémentation MailKit, configuration `Smtp__*`.
-- [ ] 🎯 B — Installer et lancer Mailpit en local.
-- [ ] 🎯 B — Modèles HTML d'e-mail : confirmation de compte, réinitialisation du mot de passe.
+- [x] 🎯 B — Interface `IEmailSender` + implémentation MailKit, configuration `Smtp__*`.
+- [x] 🎯 B — Installer et lancer Mailpit en local.
+- [x] 🎯 B — Modèles HTML d'e-mail : confirmation de compte, réinitialisation du mot de passe.
 
 ### 1.3 Endpoints d'authentification
-- [ ] 🎯 A — `POST /auth/register` : validation FluentValidation des deux sections (personnel **et** entreprise obligatoires), création du User, envoi de l'e-mail de confirmation (EF-01 à EF-04).
-- [ ] 🎯 A — `POST /auth/confirm-email` et `POST /auth/resend-confirmation` (EF-05).
-- [ ] 🎯 A — `POST /auth/login` : refus si non confirmé (EF-06), JWT 15 min + refresh token en cookie HttpOnly (EF-07).
-- [ ] 🎯 A — `POST /auth/refresh` (rotation) et `POST /auth/logout` (révocation) (EF-09).
-- [ ] A — `POST /auth/forgot-password` et `POST /auth/reset-password` (EF-10).
-- [ ] A — `GET/PUT/DELETE /me` : profil personnel + entreprise, suppression du compte (EF-11, EF-12).
-- [ ] A — Rate limiting sur `/auth/*`.
-- [ ] 🎯 A — Tests : inscription OK, e-mail en double, connexion refusée avant confirmation, connexion OK, refresh.
+- [x] 🎯 A — `POST /auth/register` : validation FluentValidation des deux sections (personnel **et** entreprise obligatoires), création du User, envoi de l'e-mail de confirmation (EF-01 à EF-04).
+- [x] 🎯 A — `POST /auth/confirm-email` et `POST /auth/resend-confirmation` (EF-05).
+- [x] 🎯 A — `POST /auth/login` : refus si non confirmé (EF-06), JWT 15 min + refresh token en cookie HttpOnly (EF-07).
+- [x] 🎯 A — `POST /auth/refresh` (rotation) et `POST /auth/logout` (révocation) (EF-09).
+- [x] A — `POST /auth/forgot-password` et `POST /auth/reset-password` (EF-10).
+- [x] A — `GET/PUT/DELETE /me` : profil personnel + entreprise, suppression du compte (EF-11, EF-12).
+- [x] A — Rate limiting sur `/auth/*`.
+- [x] 🎯 A — Tests : inscription OK, e-mail en double, connexion refusée avant confirmation, connexion OK, refresh.
 
 ### 1.4 Pages d'authentification
-- [ ] 🎯 B — Page Inscription : un seul formulaire avec deux sections obligatoires (« Vos informations » et « Votre entreprise »), validation Zod, messages d'erreur.
-- [ ] 🎯 B — Page « Vérifiez votre boîte mail » avec bouton « Renvoyer le lien ».
-- [ ] 🎯 B — Page de confirmation (lit `userId` et `token` dans l'URL, appelle l'API, affiche succès ou lien expiré).
-- [ ] 🎯 B — Page Connexion ; stockage de l'access token en mémoire ; refresh automatique sur 401.
-- [ ] 🎯 B — Garde de routes `RequireAuth`, bouton Déconnexion.
-- [ ] B — Pages Mot de passe oublié / Réinitialisation.
-- [ ] 🎯 B — Page « Mes projets » vide (état « Aucun projet, créez-en un »).
-- [ ] B — Page Profil (informations personnelles et entreprise modifiables).
+- [x] 🎯 B — Page Inscription : un seul formulaire avec deux sections obligatoires (« Vos informations » et « Votre entreprise »), validation Zod, messages d'erreur.
+- [x] 🎯 B — Page « Vérifiez votre boîte mail » avec bouton « Renvoyer le lien ».
+- [x] 🎯 B — Page de confirmation (lit `userId` et `token` dans l'URL, appelle l'API, affiche succès ou lien expiré).
+- [x] 🎯 B — Page Connexion ; stockage de l'access token en mémoire ; refresh automatique sur 401.
+- [x] 🎯 B — Garde de routes `RequireAuth`, bouton Déconnexion.
+- [x] B — Pages Mot de passe oublié / Réinitialisation.
+- [x] 🎯 B — Page « Mes projets » vide (état « Aucun projet, créez-en un »).
+- [x] B — Page Profil (informations personnelles et entreprise modifiables).
 
 ### 1.5 Préparation de la séance 1
 - [ ] 🎯 A+B — Démonstration répétée : inscription (personnel + entreprise) → e-mail dans Mailpit → confirmation → connexion → page Mes projets.
@@ -106,20 +106,20 @@
 ## Phase 2 — Projets, détection du lien, GitHub et GitLab (16/12 → 19/12) — 🎯 Séance 2
 
 ### 2.1 Projets
-- [ ] 🎯 A — Entité `Project` (nom, description, état VIDE / EN_ANALYSE / PRÊT / ERREUR / ACCÈS_PERDU), unicité `(user_id, name)` ; migration.
-- [ ] 🎯 A — Filtre global EF Core « projets de l'utilisateur courant » + 404 sur un projet d'un autre utilisateur (EF-17).
-- [ ] 🎯 A — `GET/POST /projects`, `GET/PATCH/DELETE /projects/{id}` (EF-13 à EF-16).
-- [ ] 🎯 B — Page « Mes projets » : cartes (nom, fournisseur, public/privé, état, dernière synchro), état vide, bouton « Nouveau projet ».
-- [ ] 🎯 B — Assistant « Nouveau projet » étape 1 : nom + description.
+- [x] 🎯 A — Entité `Project` (nom, description, état VIDE / EN_ANALYSE / PRÊT / ERREUR / ACCÈS_PERDU), unicité `(user_id, name)` ; migration.
+- [x] 🎯 A — Filtre global EF Core « projets de l'utilisateur courant » + 404 sur un projet d'un autre utilisateur (EF-17).
+- [x] 🎯 A — `GET/POST /projects`, `GET/PATCH/DELETE /projects/{id}` (EF-13 à EF-16).
+- [x] 🎯 B — Page « Mes projets » : cartes (nom, fournisseur, public/privé, état, dernière synchro), état vide, bouton « Nouveau projet ».
+- [x] 🎯 B — Assistant « Nouveau projet » étape 1 : nom + description.
 
 ### 2.2 Détection du lien
-- [ ] 🎯 A — `RepositoryLinkDetector` : normalisation (https, `.git`, SSH `git@hôte:chemin`, `/tree/…`, `/-/tree/…`, `/src/…`) et hôtes connus (github.com, gitlab.com, bitbucket.org) (EF-18, EF-19).
-- [ ] 🎯 A — Test de visibilité sans jeton : public → analyse, sinon → jeton requis (EF-20).
-- [ ] 🎯 A — Protection SSRF du sondage (HTTPS, refus des IP privées/locales, délai 5 s).
-- [ ] 🎯 A — Tests unitaires du détecteur : au moins 15 formats de liens différents.
-- [ ] 🎯 A — `POST /projects/{id}/repository/detect`.
-- [ ] 🎯 B — Assistant étape 2 : champ « Lien du dépôt », détection en direct (logo du fournisseur, public/privé).
-- [ ] 🎯 B — Assistant étape 3 (si privé) : champ jeton, guide par fournisseur avec les droits à cocher, choix d'un jeton déjà enregistré.
+- [x] 🎯 A — `RepositoryLinkDetector` : normalisation (https, `.git`, SSH `git@hôte:chemin`, `/tree/…`, `/-/tree/…`, `/src/…`) et hôtes connus (github.com, gitlab.com, bitbucket.org) (EF-18, EF-19).
+- [x] 🎯 A — Test de visibilité sans jeton : public → analyse, sinon → jeton requis (EF-20).
+- [x] 🎯 A — Protection SSRF du sondage (HTTPS, refus des IP privées/locales, délai 5 s).
+- [x] 🎯 A — Tests unitaires du détecteur : au moins 15 formats de liens différents.
+- [x] 🎯 A — `POST /projects/{id}/repository/detect`.
+- [x] 🎯 B — Assistant étape 2 : champ « Lien du dépôt », détection en direct (logo du fournisseur, public/privé).
+- [ ] 🎯 B — Assistant étape 3 (si privé) : champ jeton, guide par fournisseur avec les droits à cocher, choix d'un jeton déjà enregistré. *(Fait : champ jeton et guide par fournisseur. Reste, avec 2.3 : choix d'un jeton enregistré et envoi du jeton.)*
 
 ### 2.3 Jetons et ajout du dépôt
 - [ ] 🎯 A — Entité `ProviderCredential` (utilisateur + hébergeur, unique) ; `ITokenProtector` (Data Protection, clés persistées).

@@ -33,7 +33,29 @@ docs/        cahier des charges, dossier technique, étapes de réalisation
 
 ## Démarrage local
 
-*Les instructions d'installation seront complétées au fil de la Phase 0 (squelettes backend et frontend).*
+Prérequis : .NET SDK 10, Node.js LTS, PostgreSQL 16+, `dotnet-ef`, [Mailpit](https://mailpit.axllent.org/) (e-mails de test).
+
+```powershell
+# 1. Secrets locaux (jamais dans Git) : base de données et clé de signature JWT
+cd backend
+powershell -ExecutionPolicy Bypass -File scripts/setup-dev-secrets.ps1 -DbPassword <mot de passe postgres>
+
+# 2. Base de données (crée la base si besoin et applique les migrations)
+dotnet ef database update --project src/FlowLens.Infrastructure --startup-project src/FlowLens.Api
+
+# 3. API sur http://localhost:5062 (documentation sur /scalar)
+dotnet run --project src/FlowLens.Api
+
+# 4. E-mails : Mailpit écoute en SMTP sur localhost:1025, interface sur http://localhost:8025
+mailpit
+
+# 5. Frontend sur http://localhost:5173 (Vite redirige /api vers l'API)
+cd ../frontend
+npm install
+npm run dev
+```
+
+Pour envoyer de vrais e-mails (démonstration), remplacer Mailpit par un relais SMTP via les user-secrets, par exemple Gmail avec un mot de passe d'application : `Smtp:Host` = `smtp.gmail.com`, `Smtp:Port` = `587`, `Smtp:Security` = `StartTls`, `Smtp:User`, `Smtp:Password`, `Smtp:From`.
 
 ## Convention de commits
 

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirmez votre adresse e-mail</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#18181b;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 0;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background:#18181b;padding:20px 32px;color:#ffffff;font-size:20px;font-weight:600;">FlowLens</td>
+          </tr>
+          <tr>
+            <td style="padding:32px;">
+              <h1 style="margin:0 0 16px;font-size:22px;">Bienvenue, {{FirstName}} !</h1>
+              <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">
+                Merci de votre inscription. Pour activer votre compte, confirmez votre adresse e-mail.
+                Ce lien est valable <strong>24 heures</strong>.
+              </p>
+              <p style="margin:0 0 24px;">
+                <a href="{{Link}}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;">Confirmer mon adresse</a>
+              </p>
+              <p style="margin:0 0 8px;font-size:13px;color:#71717a;">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :</p>
+              <p style="margin:0 0 24px;font-size:13px;word-break:break-all;"><a href="{{Link}}" style="color:#2563eb;">{{Link}}</a></p>
+              <p style="margin:0;font-size:13px;color:#71717a;">Vous n'avez pas créé de compte ? Ignorez simplement cet e-mail.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
