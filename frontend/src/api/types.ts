@@ -38,3 +38,19 @@ export interface ProblemDetails {
   status?: number
   errors?: Record<string, string[]>
 }
+
+/** EF-16: VIDE / EN_ANALYSE / PRÊT / ERREUR / ACCÈS_PERDU. */
+export type ProjectStatus = 'Empty' | 'Analyzing' | 'Ready' | 'Failed' | 'AccessLost'
+
+export interface ProjectResponse {
+  id: string
+  name: string
+  description: string | null
+  status: ProjectStatus
+  /** Null until a repository is linked (Phase 2.2). */
+  provider: string | null
+  isPrivate: boolean | null
+  lastSyncAt: string | null
+  createdAt: string
+  updatedAt: string
+}

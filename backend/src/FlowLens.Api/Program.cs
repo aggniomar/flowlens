@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using FlowLens.Api.Auth;
 using FlowLens.Api.Common;
 using FlowLens.Application;
+using FlowLens.Application.Common;
 using FlowLens.Infrastructure;
 using FlowLens.Infrastructure.Auth;
 using FlowLens.Infrastructure.Options;
@@ -31,6 +32,8 @@ try
 
     ValidatorOptions.Global.LanguageManager.Culture = new CultureInfo("fr");
 
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddControllers(options =>

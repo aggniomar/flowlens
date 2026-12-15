@@ -2,12 +2,14 @@ using System.Text;
 using FlowLens.Application.Auth;
 using FlowLens.Application.Email;
 using FlowLens.Application.Profile;
+using FlowLens.Application.Projects;
 using FlowLens.Domain.Users;
 using FlowLens.Infrastructure.Auth;
 using FlowLens.Infrastructure.Email;
 using FlowLens.Infrastructure.Options;
 using FlowLens.Infrastructure.Persistence;
 using FlowLens.Infrastructure.Profile;
+using FlowLens.Infrastructure.Projects;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -73,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<AccountEmails>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileService, ProfileService>();
+        services.AddScoped<IProjectService, ProjectService>();
 
         return services;
     }
