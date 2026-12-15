@@ -173,6 +173,24 @@ public sealed class SyncTests(FlowLensApiFactory factory)
         (await db.Branches.SingleAsync(b => b.RepositoryId == repositoryId)).LastCommitAt.Should().NotBeNull();
     }
 
+    /// <summary>
+    /// The repository, jobs, cursors and activity go with the project through ON DELETE CASCADE in PostgreSQL (the
+    /// in-memory test database does not run it, so only the API side is checked here).
+    /// </summary>
+    [Fact]
+    public async Task DeletingAnAnalysedProject_Returns204AndHidesItsSyncJobs()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var (project, jobId) = await AddRepositoryAsync(client, $"https://github.com/acme/{GitHubRepository()}");
+        await factory.RunSyncAsync(jobId);
+
+        var response = await client.DeleteAsync($"/api/v1/projects/{project}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetAsync($"/api/v1/projects/{project}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await client.GetAsync($"/api/v1/sync-jobs/{jobId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     [Fact]
     public async Task StartSync_WhileOneIsWaiting_ReturnsTheSameJob()
     {

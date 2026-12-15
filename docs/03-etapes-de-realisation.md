@@ -141,6 +141,7 @@
 - [x] 🎯 A — `POST /projects/{id}/sync`, `GET /projects/{id}/sync-jobs`, `GET /sync-jobs/{id}` avec progression par ressource (EF-32).
 - [x] 🎯 A — Tests d'intégration des adaptateurs avec WireMock.Net (réponses JSON enregistrées) et test d'idempotence. *(Fait avec notre faux fournisseur `FakeProviderApi` (réponses JSON enregistrées) à la place de WireMock.Net : même principe, sans paquet de plus.)*
 - [x] 🎯 B — Écran « Analyse en cours » avec progression (interrogation toutes les 2 s), bouton « Resynchroniser ».
+- [x] B — Page du projet : bouton « Supprimer le projet » avec confirmation (dépôt, analyses et données effacés en cascade). *(Ajout demandé pendant le test manuel de 2.4.)*
 
 ### 2.5 KPI d'activité (MVP)
 - [ ] 🎯 A — `MetricsService` : KPI commits (total, par semaine, carte jour × heure, taille, churn).

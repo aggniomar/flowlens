@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client'
 import { Alert } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { DeleteProjectButton } from './DeleteProjectButton'
 import { projectsApi, projectsQueryKey } from './projectsApi'
 import { projectStatusClasses, projectStatusLabels } from './projectStatus'
 import { isInProgress, syncApi, syncJobsQueryKey } from './syncApi'
@@ -111,6 +112,8 @@ export function ProjectPage() {
           </div>
         </>
       )}
+
+      <DeleteProjectButton projectId={p.id} name={p.name} />
 
       <Link to="/projects" className="text-sm underline underline-offset-4">
         Retour à mes projets

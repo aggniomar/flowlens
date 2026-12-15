@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Route } from 'react-router'
 import type { SyncJobResponse } from '@/api/types'
 import { ProjectPage } from './ProjectPage'
 import { aProject, jsonResponse, renderWithProviders } from './testUtils'
@@ -42,6 +43,10 @@ function mockApi(
     if (url.endsWith('/sync-jobs')) {
       return jsonResponse(jobAnswers[Math.min(call++, jobAnswers.length - 1)])
     }
+    if (init?.method === 'DELETE') {
+      starts.push(`DELETE ${url}`)
+      return new Response(null, { status: 204 })
+    }
     if (url.endsWith('/sync') && init?.method === 'POST') {
       starts.push(url)
       return jsonResponse(aJob({ id: 'job-2', trigger: 'Manual', status: 'Pending' }), 202)
@@ -52,7 +57,12 @@ function mockApi(
 }
 
 function renderPage() {
-  renderWithProviders('/projects/p1', <ProjectPage />, undefined, '/projects/:id')
+  renderWithProviders(
+    '/projects/p1',
+    <ProjectPage />,
+    <Route path="/projects" element={<h1>Mes projets</h1>} />,
+    '/projects/:id',
+  )
 }
 
 describe('ProjectPage', () => {
@@ -97,6 +107,32 @@ describe('ProjectPage', () => {
 
     expect(await screen.findByText(/Quota de l’API atteint/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Resynchroniser' })).toBeEnabled()
+  })
+
+  it('deletes the project after a confirmation and goes back to the list', async () => {
+    const calls = mockApi([[]], aProject({ id: 'p1', name: 'Essai' }))
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Supprimer le projet' }))
+    expect(screen.getByRole('alertdialog', { name: 'Supprimer « Essai » ?' })).toBeInTheDocument()
+    expect(calls).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+
+    expect(await screen.findByRole('heading', { name: 'Mes projets' })).toBeInTheDocument()
+    expect(calls).toEqual(['DELETE /api/v1/projects/p1'])
+  })
+
+  it('keeps the project when the deletion is cancelled', async () => {
+    const calls = mockApi([[]], aProject({ id: 'p1', name: 'Essai' }))
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Supprimer le projet' }))
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(calls).toEqual([])
   })
 
   it('offers to add a repository when the project has none', async () => {
