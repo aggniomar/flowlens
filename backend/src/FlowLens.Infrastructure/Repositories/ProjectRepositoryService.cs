@@ -3,6 +3,7 @@ using FlowLens.Application.Credentials;
 using FlowLens.Application.Projects;
 using FlowLens.Application.Providers;
 using FlowLens.Application.Repositories;
+using FlowLens.Application.Sync;
 using FlowLens.Domain.Projects;
 using FlowLens.Domain.Repositories;
 using FlowLens.Infrastructure.Persistence;
@@ -21,6 +22,7 @@ public sealed partial class ProjectRepositoryService(
     IGitProviderFactory providers,
     ITokenProtector tokenProtector,
     ICurrentUser currentUser,
+    ISyncJobScheduler scheduler,
     TimeProvider timeProvider,
     ILogger<ProjectRepositoryService> logger) : IProjectRepositoryService
 {
@@ -94,7 +96,7 @@ public sealed partial class ProjectRepositoryService(
                 return RepositoryErrors.AlreadyAdded;
             }
 
-            // 5. Save the repository and queue its first full analysis (EF-27). The worker comes with Phase 2.4.
+            // 5. Save the repository and queue its first full analysis (EF-27).
             var now = timeProvider.GetUtcNow().UtcDateTime;
             var repository = new Repository
             {
@@ -127,6 +129,7 @@ public sealed partial class ProjectRepositoryService(
                 return RepositoryErrors.ProjectHasRepository;
             }
 
+            scheduler.Enqueue(job.Id);
             LogRepositoryAdded(logger, repository.Id, project.Id, locator.Provider, locator.Path);
             return new AddRepositoryResponse(repository.Id, job.Id);
         }

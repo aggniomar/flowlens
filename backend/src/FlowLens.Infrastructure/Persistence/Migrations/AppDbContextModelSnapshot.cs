@@ -514,6 +514,23 @@ namespace FlowLens.Infrastructure.Persistence.Migrations
                     b.ToTable("repositories", (string)null);
                 });
 
+            modelBuilder.Entity("FlowLens.Domain.Repositories.SyncCursor", b =>
+                {
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Resource")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("RepositoryId", "Resource");
+
+                    b.ToTable("sync_cursors", (string)null);
+                });
+
             modelBuilder.Entity("FlowLens.Domain.Repositories.SyncJob", b =>
                 {
                     b.Property<Guid>("Id")
@@ -532,6 +549,9 @@ namespace FlowLens.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("RepositoryId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ResumeAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone");
@@ -845,6 +865,15 @@ namespace FlowLens.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("FlowLens.Domain.Repositories.SyncCursor", b =>
+                {
+                    b.HasOne("FlowLens.Domain.Repositories.Repository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FlowLens.Domain.Repositories.SyncJob", b =>

@@ -66,7 +66,7 @@ function renderPage() {
   renderWithProviders(
     '/projects/p1/repository',
     <RepositoryStepPage />,
-    <Route path="/projects" element={<h1>Mes projets</h1>} />,
+    <Route path="/projects/:id" element={<h1>Page du projet</h1>} />,
     '/projects/:id/repository',
   )
 }
@@ -74,7 +74,7 @@ function renderPage() {
 describe('RepositoryStepPage', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('adds a public repository without a token and goes back to the projects', async () => {
+  it('adds a public repository without a token and opens the project page', async () => {
     const addBodies = mockApi(publicRepo)
     renderPage()
     const user = userEvent.setup()
@@ -86,7 +86,7 @@ describe('RepositoryStepPage', () => {
     expect(screen.getByText('acme/app')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ajouter le dépôt et lancer l’analyse' }))
 
-    expect(await screen.findByRole('heading', { name: 'Mes projets' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Page du projet' })).toBeInTheDocument()
     expect(addBodies).toEqual([
       { url: 'git@github.com:acme/app.git', token: null, credentialId: null },
     ])
@@ -110,7 +110,7 @@ describe('RepositoryStepPage', () => {
     await user.type(screen.getByLabelText('Jeton d’accès'), 'glpat-123')
     await user.click(button)
 
-    expect(await screen.findByRole('heading', { name: 'Mes projets' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Page du projet' })).toBeInTheDocument()
     expect(addBodies[0]).toEqual({
       url: 'https://gitlab.com/acme/app',
       token: 'glpat-123',
@@ -127,7 +127,7 @@ describe('RepositoryStepPage', () => {
     await user.click(await screen.findByLabelText('Jeton enregistré pour gitlab.com (omar)'))
     await user.click(screen.getByRole('button', { name: 'Ajouter le dépôt et lancer l’analyse' }))
 
-    expect(await screen.findByRole('heading', { name: 'Mes projets' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Page du projet' })).toBeInTheDocument()
     expect(addBodies[0]).toEqual({
       url: 'https://gitlab.com/acme/app',
       token: null,

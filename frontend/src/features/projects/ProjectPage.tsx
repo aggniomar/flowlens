@@ -1,0 +1,118 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { RefreshCw } from 'lucide-react'
+import { Link, useParams } from 'react-router'
+import { ApiError } from '@/api/client'
+import { Alert } from '@/components/ui/alert'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { projectsApi, projectsQueryKey } from './projectsApi'
+import { projectStatusClasses, projectStatusLabels } from './projectStatus'
+import { isInProgress, syncApi, syncJobsQueryKey } from './syncApi'
+import { SyncProgress } from './SyncProgress'
+
+/** While an analysis runs, the page asks for its progress every 2 seconds. */
+const pollInterval = 2_000
+
+/**
+ * A project's page. For now: its state, the last analysis with its progress, and "Resynchroniser" (EF-32, EF-35).
+ * The dashboard (KPI, DORA) comes with Phase 2.5.
+ */
+export function ProjectPage() {
+  const { id = '' } = useParams()
+  const queryClient = useQueryClient()
+
+  const jobs = useQuery({
+    queryKey: syncJobsQueryKey(id),
+    queryFn: () => syncApi.list(id),
+    refetchInterval: (query) => (isInProgress(query.state.data?.[0]) ? pollInterval : false),
+  })
+  const latest = jobs.data?.[0]
+  const running = isInProgress(latest)
+
+  const project = useQuery({
+    queryKey: [...projectsQueryKey, id],
+    queryFn: () => projectsApi.get(id),
+    refetchInterval: running ? pollInterval : false,
+  })
+
+  const resync = useMutation({
+    mutationFn: () => syncApi.start(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: syncJobsQueryKey(id) })
+      await queryClient.invalidateQueries({ queryKey: projectsQueryKey })
+    },
+  })
+
+  if (project.isError) {
+    const notFound = project.error instanceof ApiError && project.error.status === 404
+    return (
+      <Alert variant="error">
+        {notFound
+          ? 'Projet introuvable.'
+          : 'Le serveur est injoignable. Réessayez dans un instant.'}
+      </Alert>
+    )
+  }
+
+  if (!project.data) {
+    return <p className="text-sm text-muted-foreground">Chargement…</p>
+  }
+
+  const p = project.data
+  return (
+    <section className="mx-auto flex max-w-2xl flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold break-words">{p.name}</h1>
+          {p.description && <p className="text-sm text-muted-foreground">{p.description}</p>}
+        </div>
+        <span
+          className={cn(
+            'rounded-full px-2.5 py-0.5 text-xs font-medium',
+            projectStatusClasses[p.status],
+          )}
+        >
+          {projectStatusLabels[p.status]}
+        </span>
+      </div>
+
+      {p.provider === null ? (
+        <div className="flex flex-col items-start gap-3 rounded-xl border p-5">
+          <p className="text-sm">Ce projet n’a pas encore de dépôt.</p>
+          <Link to={`/projects/${p.id}/repository`} className={buttonVariants()}>
+            Ajouter un dépôt
+          </Link>
+        </div>
+      ) : (
+        <>
+          {latest ? (
+            <SyncProgress job={latest} />
+          ) : (
+            jobs.isSuccess && <p className="text-sm text-muted-foreground">Aucune analyse.</p>
+          )}
+          <div className="flex flex-col items-start gap-2">
+            <Button
+              variant="outline"
+              onClick={() => resync.mutate()}
+              disabled={running || resync.isPending}
+            >
+              <RefreshCw className={cn('size-4', running && 'animate-spin')} aria-hidden />
+              Resynchroniser
+            </Button>
+            {resync.isError && (
+              <Alert variant="error">
+                {resync.error instanceof ApiError
+                  ? (resync.error.problem?.title ?? 'La synchronisation n’a pas pu démarrer.')
+                  : 'Le serveur est injoignable. Réessayez dans un instant.'}
+              </Alert>
+            )}
+          </div>
+        </>
+      )}
+
+      <Link to="/projects" className="text-sm underline underline-offset-4">
+        Retour à mes projets
+      </Link>
+    </section>
+  )
+}

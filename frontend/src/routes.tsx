@@ -9,6 +9,7 @@ import { RequireAuth } from '@/features/auth/RequireAuth'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { NewProjectPage } from '@/features/projects/NewProjectPage'
+import { ProjectPage } from '@/features/projects/ProjectPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { RepositoryStepPage } from '@/features/projects/RepositoryStepPage'
 import { HomePage } from '@/pages/HomePage'
@@ -31,7 +32,7 @@ export const router = createBrowserRouter([
           { path: '/projects', element: <ProjectsPage /> },
           { path: '/projects/new', element: <NewProjectPage /> },
           { path: '/projects/:id/repository', element: <RepositoryStepPage /> },
-          { path: '/projects/:id', element: <PlaceholderPage title="Projet" /> },
+          { path: '/projects/:id', element: <ProjectPage /> },
           { path: '/profile', element: <ProfilePage /> },
         ],
       },

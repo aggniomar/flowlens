@@ -27,6 +27,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     public DbSet<SyncJob> SyncJobs => Set<SyncJob>();
 
+    public DbSet<SyncCursor> SyncCursors => Set<SyncCursor>();
+
     public DbSet<Commit> Commits => Set<Commit>();
 
     public DbSet<PullRequest> PullRequests => Set<PullRequest>();
