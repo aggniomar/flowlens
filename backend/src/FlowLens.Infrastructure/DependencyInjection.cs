@@ -1,17 +1,23 @@
 using System.Text;
 using FlowLens.Application.Auth;
+using FlowLens.Application.Common;
+using FlowLens.Application.Credentials;
 using FlowLens.Application.Email;
 using FlowLens.Application.Profile;
 using FlowLens.Application.Projects;
+using FlowLens.Application.Providers;
 using FlowLens.Application.Repositories;
 using FlowLens.Domain.Users;
 using FlowLens.Infrastructure.Auth;
+using FlowLens.Infrastructure.Credentials;
 using FlowLens.Infrastructure.Email;
 using FlowLens.Infrastructure.Options;
 using FlowLens.Infrastructure.Persistence;
 using FlowLens.Infrastructure.Profile;
 using FlowLens.Infrastructure.Projects;
+using FlowLens.Infrastructure.Providers;
 using FlowLens.Infrastructure.Repositories;
+using FlowLens.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -98,6 +104,26 @@ public static class DependencyInjection
                 PooledConnectionLifetime = TimeSpan.FromMinutes(2),
             });
         services.AddScoped<IRepositoryLinkDetector, RepositoryLinkDetector>();
+
+        // Provider adapters (2.3). Tokens are encrypted with Data Protection before they are stored.
+        services.AddOptions<GitHubOptions>().Bind(configuration.GetSection(GitHubOptions.SectionName));
+        services.AddHttpClient(GitProviderBase.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowLens/1.0");
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                ConnectCallback = SsrfGuard.ConnectAsync,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            });
+        services.AddScoped<IGitProvider, GitHubProvider>();
+        services.AddScoped<IGitProvider, GitLabProvider>();
+        services.AddScoped<IGitProviderFactory, GitProviderFactory>();
+        services.AddSingleton<ITokenProtector, DataProtectionTokenProtector>();
+        services.AddScoped<ICredentialService, CredentialService>();
         services.AddScoped<IProjectRepositoryService, ProjectRepositoryService>();
 
         return services;

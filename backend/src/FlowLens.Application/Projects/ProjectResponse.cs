@@ -2,7 +2,7 @@ namespace FlowLens.Application.Projects;
 
 /// <summary>
 /// A project as shown to its owner. <paramref name="Provider"/>, <paramref name="IsPrivate"/> and <paramref name="LastSyncAt"/>
-/// stay null until a repository is linked (Phase 2.2).
+/// come from the linked repository and stay null until one is added.
 /// </summary>
 public sealed record ProjectResponse(
     Guid Id,

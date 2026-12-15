@@ -1,5 +1,6 @@
 using FlowLens.Application.Email;
 using FlowLens.Infrastructure.Persistence;
+using FlowLens.Infrastructure.Providers;
 using FlowLens.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -48,6 +49,8 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IEmailSender>(Emails);
 
             services.AddHttpClient(RepositoryLinkDetector.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => ProviderApi);
+            services.AddHttpClient(GitProviderBase.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => ProviderApi);
         });
     }
