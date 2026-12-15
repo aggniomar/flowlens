@@ -13,14 +13,19 @@ const auth: AuthContextValue = {
 }
 
 /** Renders a page at `path` with a fresh query client, an authenticated context and a target route. */
-export function renderWithProviders(path: string, page: ReactElement, extraRoutes?: ReactElement) {
+export function renderWithProviders(
+  path: string,
+  page: ReactElement,
+  extraRoutes?: ReactElement,
+  routePath = path,
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
       <AuthContext.Provider value={auth}>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route path={path} element={page} />
+            <Route path={routePath} element={page} />
             {extraRoutes}
           </Routes>
         </MemoryRouter>

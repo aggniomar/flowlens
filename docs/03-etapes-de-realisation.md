@@ -11,9 +11,9 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 terminée ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | 2.1 Projets (entité, filtre par utilisateur, CRUD `/api/v1/projects`, page « Mes projets », assistant étape 1), branche `feat/2-1-projets` |
-| Prochaine tâche | 2.2 Détection du lien (première case) |
+| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 et 2.2 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
+| Dernière tâche terminée | 2.2 Détection du lien (normalisation, fournisseur, visibilité, anti-SSRF, `POST /projects/{id}/repository/detect`, assistant étapes 2 et 3), branche `feat/2-2-detection` (basée sur `feat/2-1-projets`) |
+| Prochaine tâche | 2.3 Jetons et ajout du dépôt (entité `ProviderCredential`, `ITokenProtector`) |
 | Blocages | — |
 | Dernière mise à jour | 15/12/2026 |
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 90 % |
 | 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 90 % |
-| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 15 % |
+| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 30 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
 | 4. DevSecOps, CD, finitions, documentation | 22/12 → 26/12 | 🎯 Séance 3 — 26/12/2026 | 0 % |
 | 5. Objectifs bonus | après le 26/12 | — | 0 % |
@@ -113,13 +113,13 @@
 - [x] 🎯 B — Assistant « Nouveau projet » étape 1 : nom + description.
 
 ### 2.2 Détection du lien
-- [ ] 🎯 A — `RepositoryLinkDetector` : normalisation (https, `.git`, SSH `git@hôte:chemin`, `/tree/…`, `/-/tree/…`, `/src/…`) et hôtes connus (github.com, gitlab.com, bitbucket.org) (EF-18, EF-19).
-- [ ] 🎯 A — Test de visibilité sans jeton : public → analyse, sinon → jeton requis (EF-20).
-- [ ] 🎯 A — Protection SSRF du sondage (HTTPS, refus des IP privées/locales, délai 5 s).
-- [ ] 🎯 A — Tests unitaires du détecteur : au moins 15 formats de liens différents.
-- [ ] 🎯 A — `POST /projects/{id}/repository/detect`.
-- [ ] 🎯 B — Assistant étape 2 : champ « Lien du dépôt », détection en direct (logo du fournisseur, public/privé).
-- [ ] 🎯 B — Assistant étape 3 (si privé) : champ jeton, guide par fournisseur avec les droits à cocher, choix d'un jeton déjà enregistré.
+- [x] 🎯 A — `RepositoryLinkDetector` : normalisation (https, `.git`, SSH `git@hôte:chemin`, `/tree/…`, `/-/tree/…`, `/src/…`) et hôtes connus (github.com, gitlab.com, bitbucket.org) (EF-18, EF-19).
+- [x] 🎯 A — Test de visibilité sans jeton : public → analyse, sinon → jeton requis (EF-20).
+- [x] 🎯 A — Protection SSRF du sondage (HTTPS, refus des IP privées/locales, délai 5 s).
+- [x] 🎯 A — Tests unitaires du détecteur : au moins 15 formats de liens différents.
+- [x] 🎯 A — `POST /projects/{id}/repository/detect`.
+- [x] 🎯 B — Assistant étape 2 : champ « Lien du dépôt », détection en direct (logo du fournisseur, public/privé).
+- [ ] 🎯 B — Assistant étape 3 (si privé) : champ jeton, guide par fournisseur avec les droits à cocher, choix d'un jeton déjà enregistré. *(Fait : champ jeton et guide par fournisseur. Reste, avec 2.3 : choix d'un jeton enregistré et envoi du jeton.)*
 
 ### 2.3 Jetons et ajout du dépôt
 - [ ] 🎯 A — Entité `ProviderCredential` (utilisateur + hébergeur, unique) ; `ITokenProtector` (Data Protection, clés persistées).
@@ -130,7 +130,7 @@
 - [ ] 🎯 A — `HttpClientFactory` + Polly (3 tentatives, attente exponentielle).
 - [ ] 🎯 A — `POST /projects/{id}/repository` : vérification avec jeton, enregistrement chiffré, doublon 409, 422 si inaccessible, 202 + jobId (EF-21 à EF-24, EF-27).
 - [ ] A — `GET /credentials`, `PUT/DELETE /credentials/{id}` (EF-26) ; `PUT /projects/{id}/repository` (EF-25).
-- [x] B — Page Profil > « Mes jetons d'accès ».
+- [ ] B — Page Profil > « Mes jetons d'accès ».
 
 ### 2.4 Analyse (synchronisation)
 - [ ] 🎯 A — Installer Hangfire (stockage PostgreSQL), tableau de bord `/hangfire` en développement uniquement.

@@ -54,3 +54,17 @@ export interface ProjectResponse {
   createdAt: string
   updatedAt: string
 }
+
+export type GitProvider = 'GitHub' | 'GitLab' | 'Bitbucket'
+
+/** Result of POST /projects/{id}/repository/detect (EF-18 to EF-20). */
+export interface RepositoryDetection {
+  provider: GitProvider
+  isSelfHosted: boolean
+  host: string
+  path: string
+  url: string
+  isPublic: boolean
+  tokenRequired: boolean
+  defaultBranch: string | null
+}

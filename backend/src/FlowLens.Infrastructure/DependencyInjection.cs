@@ -3,6 +3,7 @@ using FlowLens.Application.Auth;
 using FlowLens.Application.Email;
 using FlowLens.Application.Profile;
 using FlowLens.Application.Projects;
+using FlowLens.Application.Repositories;
 using FlowLens.Domain.Users;
 using FlowLens.Infrastructure.Auth;
 using FlowLens.Infrastructure.Email;
@@ -10,12 +11,14 @@ using FlowLens.Infrastructure.Options;
 using FlowLens.Infrastructure.Persistence;
 using FlowLens.Infrastructure.Profile;
 using FlowLens.Infrastructure.Projects;
+using FlowLens.Infrastructure.Repositories;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace FlowLens.Infrastructure;
 
@@ -76,6 +79,26 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IProjectService, ProjectService>();
+
+        // Repository link detection (2.2): every call leaves through an SSRF-protected client with a short timeout.
+        services.AddOptions<DetectionOptions>().Bind(configuration.GetSection(DetectionOptions.SectionName));
+        services.AddMemoryCache();
+        services.AddHttpClient(RepositoryLinkDetector.HttpClientName, (provider, client) =>
+            {
+                var options = provider.GetRequiredService<IOptions<DetectionOptions>>().Value;
+                client.Timeout = TimeSpan.FromSeconds(options.ProbeTimeoutSeconds);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowLens/1.0");
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                // A redirect could lead to an address the guard has not checked: never follow one.
+                AllowAutoRedirect = false,
+                ConnectCallback = SsrfGuard.ConnectAsync,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            });
+        services.AddScoped<IRepositoryLinkDetector, RepositoryLinkDetector>();
+        services.AddScoped<IProjectRepositoryService, ProjectRepositoryService>();
 
         return services;
     }
