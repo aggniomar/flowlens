@@ -28,6 +28,8 @@ export function ProjectPage() {
   })
   const latest = jobs.data?.[0]
   const running = isInProgress(latest)
+  // Waiting for a quota is not running: "Resynchroniser" then resumes the job at once (e.g. after adding a token).
+  const busy = latest?.status === 'Pending' || latest?.status === 'Running'
 
   const project = useQuery({
     queryKey: [...projectsQueryKey, id],
@@ -94,9 +96,9 @@ export function ProjectPage() {
             <Button
               variant="outline"
               onClick={() => resync.mutate()}
-              disabled={running || resync.isPending}
+              disabled={busy || resync.isPending}
             >
-              <RefreshCw className={cn('size-4', running && 'animate-spin')} aria-hidden />
+              <RefreshCw className={cn('size-4', busy && 'animate-spin')} aria-hidden />
               Resynchroniser
             </Button>
             {resync.isError && (

@@ -91,11 +91,12 @@ describe('ProjectPage', () => {
     await waitFor(() => expect(starts).toEqual(['/api/v1/projects/p1/sync']))
   })
 
-  it('explains a quota pause and a failure', async () => {
+  it('explains a quota pause and still lets the user resume at once', async () => {
     mockApi([[aJob({ status: 'Partial', resumeAt: '2026-12-15T11:00:00Z' })]])
     renderPage()
 
     expect(await screen.findByText(/Quota de l’API atteint/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resynchroniser' })).toBeEnabled()
   })
 
   it('offers to add a repository when the project has none', async () => {
