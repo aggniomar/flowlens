@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 
 namespace FlowLens.IntegrationTests.Infrastructure;
 
@@ -52,6 +53,9 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
                 .ConfigurePrimaryHttpMessageHandler(() => ProviderApi);
             services.AddHttpClient(GitProviderBase.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => ProviderApi);
+
+            // Keep the 3 retries but without waiting between them, so tests stay fast.
+            services.PostConfigureAll<HttpStandardResilienceOptions>(options => options.Retry.Delay = TimeSpan.Zero);
         });
     }
 }

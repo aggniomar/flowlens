@@ -25,6 +25,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Polly;
 
 namespace FlowLens.Infrastructure;
 
@@ -102,6 +103,16 @@ public static class DependencyInjection
                 AllowAutoRedirect = false,
                 ConnectCallback = SsrfGuard.ConnectAsync,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            })
+            // 3 retries with exponential backoff (+ jitter) on network errors, timeouts, 408, 429 and 5xx; Retry-After is
+            // honoured. 10 s per attempt, 30 s in all. 401/403/404 are never retried: they are answers, not failures.
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.MaxRetryAttempts = 3;
+                options.Retry.BackoffType = DelayBackoffType.Exponential;
+                options.Retry.UseJitter = true;
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
             });
         services.AddScoped<IRepositoryLinkDetector, RepositoryLinkDetector>();
 
@@ -109,7 +120,6 @@ public static class DependencyInjection
         services.AddOptions<GitHubOptions>().Bind(configuration.GetSection(GitHubOptions.SectionName));
         services.AddHttpClient(GitProviderBase.HttpClientName, client =>
             {
-                client.Timeout = TimeSpan.FromSeconds(30);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowLens/1.0");
                 client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
             })

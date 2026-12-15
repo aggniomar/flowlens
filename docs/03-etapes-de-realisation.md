@@ -12,8 +12,8 @@
 | Champ | Valeur |
 |---|---|
 | Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1, 2.2 et 2.3 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | 2.3 Jetons et ajout du dépôt (jetons chiffrés, tables dépôts/synchronisations/activité, adaptateurs GitHub et GitLab, `POST /projects/{id}/repository`), branche `feat/2-3-repository` (basée sur `feat/2-2-detection`) |
-| Prochaine tâche | 2.3 : nouvelles tentatives automatiques (Polly), puis 2.4 Analyse (Hangfire, `SyncOrchestrator`) |
+| Dernière tâche terminée | 2.3 Jetons et ajout du dépôt (nouvelles tentatives Polly, jetons chiffrés, tables dépôts/synchronisations/activité, adaptateurs GitHub et GitLab, `POST /projects/{id}/repository`), branche `feat/2-3-repository` (basée sur `feat/2-2-detection`) |
+| Prochaine tâche | 2.4 Analyse (Hangfire, `SyncOrchestrator`) — après relecture et fusion de 2.1, 2.2 et 2.3 |
 | Blocages | — |
 | Dernière mise à jour | 15/12/2026 |
 
@@ -127,7 +127,7 @@
 - [x] 🎯 A — Interface `IGitProvider` et modèles communs (`RemoteRepository`, `RemoteCommit`, …). *(Les méthodes de collecte et `RemoteCommit`, `RemotePullRequest`… arrivent avec la collecte en 2.4.)*
 - [x] 🎯 A — `GitHubProvider` (adresse de base configurable), pagination `Link`, quotas ; jeton technique de la plateforme pour les dépôts publics.
 - [x] 🎯 A — `GitLabProvider` (adresse de base configurable), pagination `X-Next-Page`, sous-groupes.
-- [ ] 🎯 A — `HttpClientFactory` + Polly (3 tentatives, attente exponentielle).
+- [x] 🎯 A — `HttpClientFactory` + Polly (3 tentatives, attente exponentielle).
 - [x] 🎯 A — `POST /projects/{id}/repository` : vérification avec jeton, enregistrement chiffré, doublon 409, 422 si inaccessible, 202 + jobId (EF-21 à EF-24, EF-27).
 - [ ] A — `GET /credentials`, `PUT/DELETE /credentials/{id}` (EF-26) ; `PUT /projects/{id}/repository` (EF-25). *(Fait : `GET /credentials` et `DELETE /credentials/{id}`. Reste : `PUT`.)*
 - [ ] B — Page Profil > « Mes jetons d'accès ».

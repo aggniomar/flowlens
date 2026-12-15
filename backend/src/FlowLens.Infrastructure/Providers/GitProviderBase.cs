@@ -59,8 +59,8 @@ public abstract class GitProviderBase(IHttpClientFactory httpClientFactory) : IG
         {
             response = await httpClientFactory.CreateClient(HttpClientName).SendAsync(request, cancellationToken);
         }
-        catch (Exception exception) when (exception is HttpRequestException
-            || (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        catch (Exception exception) when (exception is HttpRequestException or Polly.ExecutionRejectedException
+            || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             throw new ProviderException(ProviderErrorKind.Unavailable, $"{Type} did not answer: {exception.Message}", innerException: exception);
         }

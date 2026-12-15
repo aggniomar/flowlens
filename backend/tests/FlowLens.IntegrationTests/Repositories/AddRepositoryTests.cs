@@ -178,6 +178,25 @@ public sealed class AddRepositoryTests(FlowLensApiFactory factory)
     }
 
     [Fact]
+    public async Task Add_WhenTheProviderKeepsFailing_RetriesThreeTimesThenReturns503()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var repo = PublicGitHubRepository();
+        var apiUrl = $"https://api.github.com/repos/acme/{repo}";
+        var project = await CreateProjectAsync(client);
+        factory.ProviderApi.Respond(apiUrl, HttpStatusCode.OK, """{"private":false}""");
+        var detect = await client.PostAsJsonAsync($"/api/v1/projects/{project}/repository/detect", new DetectRepositoryRequest($"https://github.com/acme/{repo}"));
+        detect.EnsureSuccessStatusCode();
+        factory.ProviderApi.Respond(apiUrl, HttpStatusCode.BadGateway, """{"message":"Server Error"}""");
+        var before = factory.ProviderApi.Requests.Count(u => u.AbsoluteUri == apiUrl);
+
+        var response = await client.PostAsJsonAsync(AddUrl(project), new AddRepositoryRequest($"https://github.com/acme/{repo}", null, null));
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.ServiceUnavailable, "provider-unreachable");
+        factory.ProviderApi.Requests.Count(u => u.AbsoluteUri == apiUrl).Should().BeGreaterThanOrEqualTo(before + 4);
+    }
+
+    [Fact]
     public async Task DeleteCredential_RemovesItFromTheList()
     {
         var client = await TestAuth.CreateLoggedInClientAsync(factory);
