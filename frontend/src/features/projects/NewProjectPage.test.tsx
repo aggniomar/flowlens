@@ -8,7 +8,7 @@ function renderPage() {
   renderWithProviders(
     '/projects/new',
     <NewProjectPage />,
-    <Route path="/projects/:id" element={<h1>Page du projet</h1>} />,
+    <Route path="/projects/:id/repository" element={<h1>Lien du dépôt</h1>} />,
   )
 }
 
@@ -35,7 +35,7 @@ describe('NewProjectPage', () => {
     await user.type(screen.getByLabelText(/Description/), 'Notre API')
     await user.click(screen.getByRole('button', { name: 'Créer le projet' }))
 
-    expect(await screen.findByRole('heading', { name: 'Page du projet' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Lien du dépôt' })).toBeInTheDocument()
     const [, init] = fetchSpy.mock.calls[0]
     expect(JSON.parse(init?.body as string)).toEqual({
       name: 'Mon projet',

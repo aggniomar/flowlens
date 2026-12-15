@@ -12,10 +12,9 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { projectsApi, projectsQueryKey } from './projectsApi'
 import { projectSchema, type ProjectForm } from './schemas'
+import { WizardSteps } from './WizardSteps'
 
-const steps = ['Nom et description', 'Lien du dépôt']
-
-/** "Nouveau projet" wizard, step 1 (EF-14). Step 2 (repository link) comes in Phase 2.2. */
+/** "Nouveau projet" wizard, step 1 (EF-14). Then step 2, the repository link. */
 export function NewProjectPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -37,7 +36,7 @@ export function NewProjectPage() {
         description: values.description || null,
       })
       await queryClient.invalidateQueries({ queryKey: projectsQueryKey })
-      navigate(`/projects/${project.id}`)
+      navigate(`/projects/${project.id}/repository`)
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'project-name-taken') {
         form.setError('name', { type: 'server', message: caught.problem?.title })
@@ -51,17 +50,7 @@ export function NewProjectPage() {
     <section className="mx-auto flex max-w-xl flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Nouveau projet</h1>
-        <ol className="mt-3 flex gap-4 text-sm" aria-label="Étapes">
-          {steps.map((label, index) => (
-            <li
-              key={label}
-              aria-current={index === 0 ? 'step' : undefined}
-              className={index === 0 ? 'font-medium' : 'text-muted-foreground'}
-            >
-              {index + 1}. {label}
-            </li>
-          ))}
-        </ol>
+        <WizardSteps current={0} />
       </div>
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
