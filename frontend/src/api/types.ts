@@ -68,3 +68,19 @@ export interface RepositoryDetection {
   tokenRequired: boolean
   defaultBranch: string | null
 }
+
+/** A saved provider token as shown to its owner; the token itself is never sent back. */
+export interface CredentialResponse {
+  id: string
+  provider: GitProvider
+  host: string
+  externalLogin: string
+  status: 'Active' | 'Invalid'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AddRepositoryResponse {
+  repositoryId: string
+  syncJobId: string
+}
