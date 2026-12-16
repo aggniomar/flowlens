@@ -134,6 +134,15 @@ public static class DependencyInjection
                 AllowAutoRedirect = false,
                 ConnectCallback = SsrfGuard.ConnectAsync,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            })
+            // Same retry policy as the probe: the collection makes thousands of calls, a passing 5xx must not fail a resource.
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.MaxRetryAttempts = 3;
+                options.Retry.BackoffType = DelayBackoffType.Exponential;
+                options.Retry.UseJitter = true;
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
             });
         services.AddScoped<IGitProvider, GitHubProvider>();
         services.AddScoped<IGitProvider, GitLabProvider>();
