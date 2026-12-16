@@ -2,7 +2,7 @@
 
 - Date : 16/12/2026.
 - Méthode choisie par l'utilisateur : une étape = une branche, puis une explication complète ; il relit, teste et fusionne lui-même avant l'étape suivante.
-- 2.1 à 2.4 sont fusionnées dans `main`. 2.5 est sur `feat/2-5-kpi` (commencée avec Cline, terminée par Claude).
+- 2.1 à 2.4 sont fusionnées dans `main`. 2.5 est sur `feat/2-5-kpi`.
 - 2.5 : `Application/Metrics` (contrats `ActivityMetricsResponse`, `TimeseriesResponse`, `IMetricsService`, `MetricsErrors.InvalidPeriod`, formules pures `ActivityFormulas` : médiane, bus factor, part du plus actif, taille S/M/L/XL, semaine = lundi UTC). `Infrastructure/Metrics/MetricsService` : projet et dépôt trouvés via les filtres par utilisateur, puis lecture des tables d'activité par `RepositoryId` seulement ; calcul en mémoire.
 - Règles de calcul : dates UTC ; période [from, to[ (to absent = maintenant, from absent = tout) ; médianes arrondies à 1 décimale, null sans données ; auteur = login, sinon nom du commit ; PR fusionnées comptées sur `MergedAt` ; « ouvertes en ce moment » et branches/bugs ouverts sans filtre de période ; branche inactive = pas de commit depuis 30 j ; CI : succès / (succès + échecs).
 - API : `GET /api/v1/projects/{id}/metrics/activity?from&to` et `/metrics/timeseries?from&to` (un point par semaine, semaines vides comprises) ; 400 `invalid-period`, 404 projet d'un autre.
