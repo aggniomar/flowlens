@@ -106,3 +106,67 @@ export interface SyncJobResponse {
   error: string | null
   resources: SyncResourceProgress[]
 }
+
+/** Activity KPIs of a project over a period (GET /projects/{id}/metrics/activity). Null = no data. */
+export interface ActivityMetricsResponse {
+  projectId: string
+  from: string | null
+  to: string
+  commits: CommitMetrics
+  contributors: ContributorMetrics
+  pullRequests: PullRequestMetrics
+  branches: { total: number; inactive: number }
+  ci: { runs: number; successRate: number | null; medianDurationMinutes: number | null }
+  issues: { opened: number; closed: number; resolutionHours: number | null; openBugs: number }
+  releases: { count: number; medianIntervalDays: number | null }
+}
+
+export interface CommitMetrics {
+  total: number
+  averageSize: number
+  additions: number
+  deletions: number
+  heatmap: HeatmapCell[]
+}
+
+/** dayOfWeek: 0 = Monday … 6 = Sunday; hour in UTC. */
+export interface HeatmapCell {
+  dayOfWeek: number
+  hour: number
+  count: number
+}
+
+export interface ContributorMetrics {
+  active: number
+  distribution: { author: string; commits: number; share: number }[]
+  topShare: number | null
+  busFactor: number
+  activeDays: number
+}
+
+export interface PullRequestMetrics {
+  opened: number
+  merged: number
+  closedWithoutMerge: number
+  openNow: number
+  cycleTimeHours: number | null
+  timeToFirstReviewHours: number | null
+  reviewToMergeHours: number | null
+  medianSize: number | null
+  sizes: { s: number; m: number; l: number; xl: number }
+  mergedWithoutReviewRate: number | null
+}
+
+/** Weekly series (GET /projects/{id}/metrics/timeseries); weekStart = Monday 00:00 UTC. */
+export interface TimeseriesPoint {
+  weekStart: string
+  commits: number
+  additions: number
+  deletions: number
+  mergedPullRequests: number
+  pipelines: number
+}
+
+export interface TimeseriesResponse {
+  points: TimeseriesPoint[]
+}
