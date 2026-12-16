@@ -3,6 +3,7 @@ using FlowLens.Application.Auth;
 using FlowLens.Application.Common;
 using FlowLens.Application.Credentials;
 using FlowLens.Application.Email;
+using FlowLens.Application.Metrics;
 using FlowLens.Application.Profile;
 using FlowLens.Application.Projects;
 using FlowLens.Application.Providers;
@@ -12,6 +13,7 @@ using FlowLens.Domain.Users;
 using FlowLens.Infrastructure.Auth;
 using FlowLens.Infrastructure.Credentials;
 using FlowLens.Infrastructure.Email;
+using FlowLens.Infrastructure.Metrics;
 using FlowLens.Infrastructure.Options;
 using FlowLens.Infrastructure.Persistence;
 using FlowLens.Infrastructure.Profile;
@@ -132,6 +134,15 @@ public static class DependencyInjection
                 AllowAutoRedirect = false,
                 ConnectCallback = SsrfGuard.ConnectAsync,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            })
+            // Same retry policy as the probe: the collection makes thousands of calls, a passing 5xx must not fail a resource.
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.MaxRetryAttempts = 3;
+                options.Retry.BackoffType = DelayBackoffType.Exponential;
+                options.Retry.UseJitter = true;
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
             });
         services.AddScoped<IGitProvider, GitHubProvider>();
         services.AddScoped<IGitProvider, GitLabProvider>();
@@ -142,6 +153,9 @@ public static class DependencyInjection
         // Synchronisation (2.4).
         services.AddScoped<ISyncOrchestrator, SyncOrchestrator>();
         services.AddScoped<ISyncService, SyncService>();
+
+        // Activity KPIs (2.5).
+        services.AddScoped<IMetricsService, MetricsService>();
         // Background worker (Hangfire, stored in PostgreSQL). Integration tests turn it off with
         // "BackgroundJobs:Enabled" = false and run the jobs themselves.
         if (configuration.GetValue("BackgroundJobs:Enabled", true))

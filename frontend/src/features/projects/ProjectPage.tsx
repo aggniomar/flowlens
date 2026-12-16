@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
+import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { Alert } from '@/components/ui/alert'
@@ -11,12 +12,17 @@ import { projectStatusClasses, projectStatusLabels } from './projectStatus'
 import { isInProgress, syncApi, syncJobsQueryKey } from './syncApi'
 import { SyncProgress } from './SyncProgress'
 
+/** The dashboard and its charts (Recharts) are only downloaded when a project has data to show. */
+const ProjectActivity = lazy(() =>
+  import('./ProjectActivity').then((m) => ({ default: m.ProjectActivity })),
+)
+
 /** While an analysis runs, the page asks for its progress every 2 seconds. */
 const pollInterval = 2_000
 
 /**
- * A project's page. For now: its state, the last analysis with its progress, and "Resynchroniser" (EF-32, EF-35).
- * The dashboard (KPI, DORA) comes with Phase 2.5.
+ * A project's page: its state, the last analysis with its progress, "Resynchroniser" (EF-32, EF-35)
+ * and, once a first analysis is done, the activity dashboard (EF-38, EF-39).
  */
 export function ProjectPage() {
   const { id = '' } = useParams()
@@ -63,7 +69,7 @@ export function ProjectPage() {
 
   const p = project.data
   return (
-    <section className="mx-auto flex max-w-2xl flex-col gap-6">
+    <section className="mx-auto flex max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold break-words">{p.name}</h1>
@@ -111,6 +117,14 @@ export function ProjectPage() {
             )}
           </div>
         </>
+      )}
+
+      {p.lastSyncAt !== null && (
+        <Suspense
+          fallback={<p className="text-sm text-muted-foreground">Chargement des indicateurs…</p>}
+        >
+          <ProjectActivity projectId={p.id} />
+        </Suspense>
       )}
 
       <DeleteProjectButton projectId={p.id} name={p.name} />

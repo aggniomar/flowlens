@@ -11,29 +11,33 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.4 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | 2.4 Analyse (Hangfire, `SyncOrchestrator`, collecte GitHub/GitLab, écran « Analyse en cours »), branche `feat/2-4-analysis` |
-| Prochaine tâche | Test manuel de 2.4 par l'utilisateur, puis 2.5 KPI d'activité (sur son feu vert) |
+| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.5 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
+| Dernière tâche terminée | 2.5 KPI d'activité (`MetricsService`, `/metrics/activity` et `/metrics/timeseries`, tableau de bord Activité), branche `feat/2-5-kpi` |
+| Prochaine tâche | Relecture et test manuel de 2.5, puis 2.6 Préparation de la séance 2 |
 | Blocages | — |
-| Dernière mise à jour | 15/12/2026 |
+| Dernière mise à jour | 16/12/2026 |
 
 ## Vue d'ensemble
 
-| Phase | Période | Jalon | Avancement |
-|---|---|---|---|
-| 0. Fondations (dépôt, squelettes, CI, sécurité de base) | 13/12 → 14/12 | — | 90 % |
-| 1. Comptes (inscription, e-mail, connexion) | 14/12 → 16/12 | 🎯 Séance 1 — 16/12/2026 | 90 % |
-| 2. Projets, détection du lien, GitHub et GitLab, KPI | 16/12 → 19/12 | 🎯 Séance 2 — 19/12/2026 | 70 % |
-| 3. DORA, webhooks, Bitbucket, auto-hébergé | 19/12 → 23/12 | — | 0 % |
-| 4. DevSecOps, CD, finitions, documentation | 22/12 → 26/12 | 🎯 Séance 3 — 26/12/2026 | 0 % |
-| 5. Objectifs bonus | après le 26/12 | — | 0 % |
+| Phase | Jalon | Avancement |
+|---|---|---|
+| 0. Fondations (assistant IA local, dépôt, squelettes, CI, sécurité de base) | — | 90 % |
+| 1. Comptes (inscription, e-mail, connexion) | 🎯 Séance 1 | 90 % |
+| 2. Projets, détection du lien, GitHub et GitLab, KPI | 🎯 Séance 2 | 85 % |
+| 3. DORA, webhooks, Bitbucket, auto-hébergé | — | 0 % |
+| 4. DevSecOps, CD, finitions, documentation | 🎯 Séance 3 | 0 % |
+| 5. Objectifs bonus | — | 0 % |
 
 ---
 
-## Phase 0 — Fondations (13/12 → 14/12)
+## Phase 0 — Fondations
+
+### 0.0 Assistant IA local
+- [x] 🎯 A+B — Installer l'assistant IA local (Ollama + Cline) en suivant [`04-guide-llm-local.md`](04-guide-llm-local.md) et tester qu'il répond.
+  - Ollama + `qwen3-coder:30b` dans VS Code via Cline, règles du projet dans `.clinerules`.
+  - Modèles Ollama stockés sur `D:\ollama\models` (variable `OLLAMA_MODELS`) ; variante `qwen3-coder-32k` (contexte 32K) créée et testée : 33 %/67 % CPU/GPU.
 
 ### 0.1 Organisation et dépôt
-- [ ] 🎯 A+B — Installer l'assistant IA local (Ollama + Cline) en suivant [`04-guide-llm-local.md`](04-guide-llm-local.md) et tester qu'il répond.
 - [ ] 🎯 A+B — Créer le dépôt GitHub `flowlens` (public **[HYP]**, pour CodeQL et SonarQube Cloud gratuits), inviter le coéquipier.
 - [x] 🎯 B — Ajouter `README.md`, `.gitignore` (VisualStudio + Node), `LICENSE`, dossier `docs/` avec les documents du projet, et le fichier `.clinerules` fourni à la racine.
 - [ ] 🎯 B — Protéger `main` : PR obligatoire, 1 approbation, pas de push forcé (les contrôles obligatoires seront ajoutés au fur et à mesure).
@@ -64,7 +68,7 @@
 
 ---
 
-## Phase 1 — Comptes (14/12 → 16/12) — 🎯 Séance 1
+## Phase 1 — Comptes — 🎯 Séance 1
 
 ### 1.1 Modèle et Identity
 - [x] 🎯 A — Entité `User` (hérite de `IdentityUser<Guid>`) avec informations personnelles (prénom, nom, téléphone, poste) et objet valeur `CompanyInfo` (raison sociale, secteur, taille, pays, ville, adresse, site web, identifiant légal) ; `RefreshToken`.
@@ -103,7 +107,7 @@
 
 ---
 
-## Phase 2 — Projets, détection du lien, GitHub et GitLab (16/12 → 19/12) — 🎯 Séance 2
+## Phase 2 — Projets, détection du lien, GitHub et GitLab — 🎯 Séance 2
 
 ### 2.1 Projets
 - [x] 🎯 A — Entité `Project` (nom, description, état VIDE / EN_ANALYSE / PRÊT / ERREUR / ACCÈS_PERDU), unicité `(user_id, name)` ; migration.
@@ -144,13 +148,14 @@
 - [x] B — Page du projet : bouton « Supprimer le projet » avec confirmation (dépôt, analyses et données effacés en cascade). *(Ajout demandé pendant le test manuel de 2.4.)*
 
 ### 2.5 KPI d'activité (MVP)
-- [ ] 🎯 A — `MetricsService` : KPI commits (total, par semaine, carte jour × heure, taille, churn).
-- [ ] 🎯 A — KPI contributeurs (actifs, répartition, équilibre, bus factor, jours actifs).
-- [ ] 🎯 A — KPI PR/MR (ouvertes, fusionnées, temps de cycle, première revue, revue → fusion, taille, sans revue).
-- [ ] A — KPI branches, CI (taux de succès, durée médiane), tickets (délai de résolution, bugs), releases.
-- [ ] 🎯 A — `GET /projects/{id}/metrics/activity` et `/metrics/timeseries` avec filtre `from`/`to` (EF-38, EF-39).
-- [ ] 🎯 A — Tests unitaires des formules sur un jeu de données de référence.
-- [ ] 🎯 B — Tableau de bord du projet : en-tête, sélecteur de période (7 j, 30 j, 90 j, tout, personnalisé), onglet Activité avec graphiques Recharts.
+- [x] 🎯 A — `MetricsService` : KPI commits (total, par semaine, carte jour × heure, taille, churn).
+- [x] 🎯 A — KPI contributeurs (actifs, répartition, équilibre, bus factor, jours actifs).
+- [x] 🎯 A — KPI PR/MR (ouvertes, fusionnées, temps de cycle, première revue, revue → fusion, taille, sans revue).
+- [x] A — KPI branches, CI (taux de succès, durée médiane), tickets (délai de résolution, bugs), releases.
+- [x] 🎯 A — `GET /projects/{id}/metrics/activity` et `/metrics/timeseries` avec filtre `from`/`to` (EF-38, EF-39).
+- [x] 🎯 A — Tests unitaires des formules sur un jeu de données de référence.
+- [x] 🎯 B — Tableau de bord du projet : en-tête, sélecteur de période (7 j, 30 j, 90 j, tout, personnalisé), onglet Activité avec graphiques Recharts.
+  - Fait sur la page du projet : 4 sections de cartes KPI (commits, contributeurs, PR, CI/tickets/releases/branches), commits par semaine, lignes ajoutées/supprimées, carte jour × heure, répartition par contributeur.
 - [ ] B — Onglets PR/MR, CI/CD, Tickets, Synchronisations, Paramètres.
 
 ### 2.6 Préparation de la séance 2
@@ -160,7 +165,7 @@
 
 ---
 
-## Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé (19/12 → 23/12)
+## Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé
 
 ### 3.1 Métriques DORA
 - [ ] 🎯 A — Sélection de la source de déploiement (Deployments → Releases/Tags → Pipelines « deploy/release » → UNAVAILABLE).
@@ -198,9 +203,9 @@
 
 ---
 
-## Phase 4 — DevSecOps, CD, finitions (22/12 → 26/12) — 🎯 Séance 3
+## Phase 4 — DevSecOps, CD, finitions — 🎯 Séance 3
 
-### 4.1 DevSecOps (obligatoire pour le 26/12)
+### 4.1 DevSecOps (obligatoire pour le MVP)
 - [ ] 🎯 B — Vérifier que Dependabot ouvre bien des PR et que les alertes sont actives ; traiter les alertes critiques.
 - [ ] 🎯 B — Vérifier Secret scanning + Push protection (test : tenter de pousser un faux jeton sur une branche jetable).
 - [ ] 🎯 B — Ajouter le job CodeQL (`csharp`, `javascript-typescript`) dans `security.yml` ; corriger les alertes élevées.
@@ -234,7 +239,7 @@
 
 ---
 
-## Phase 5 — Objectifs bonus (après le 26/12, par ordre de valeur)
+## Phase 5 — Objectifs bonus (par ordre de valeur)
 
 - [ ] ⭐ Plusieurs dépôts dans un même projet, métriques agrégées (F21).
 - [ ] ⭐ OAuth GitHub / GitLab / Bitbucket (remplace la saisie du jeton) (F22).
@@ -264,7 +269,5 @@
 | 13/12/2026 | L'utilisateur crée des projets (nom) et colle le lien du dépôt ; fournisseur et visibilité détectés automatiquement ; jeton demandé seulement si privé. Un dépôt par projet au MVP. |
 | 13/12/2026 | Invitations et partage par entreprise supprimés. |
 | 13/12/2026 | Produit renommé **FlowLens** (dépôt `flowlens`). |
-| 13/12/2026 | Assistant IA local : Ollama + `qwen3-coder:30b` dans VS Code via Cline, règles dans `.clinerules`. |
 | 13/12/2026 | Frontend : React 19 + TypeScript 7 + Vite 8 (versions actuelles du modèle Vite) ; linter oxlint au lieu d'ESLint (typescript-eslint incompatible avec TS 7) ; FluentAssertions 7.x (licence Apache 2.0, la v8 est sous licence commerciale). |
-| 13/12/2026 | Modèles Ollama stockés sur `D:\ollama\models` (variable `OLLAMA_MODELS`) ; variante `qwen3-coder-32k` (contexte 32K) créée, testée : 33 %/67 % CPU/GPU. |
 | 13/12/2026 | MVP : GitHub, GitLab, Bitbucket Cloud, GitLab auto-hébergé, GitHub Enterprise Server. Bonus : Azure DevOps, Bitbucket Data Center, Gitea. |
