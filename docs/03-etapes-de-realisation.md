@@ -11,9 +11,9 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.4 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | 2.4 Analyse (Hangfire, `SyncOrchestrator`, collecte GitHub/GitLab, écran « Analyse en cours »), branche `feat/2-4-analysis` |
-| Prochaine tâche | Test manuel de 2.4 par l'utilisateur, puis 2.5 KPI d'activité (sur son feu vert) |
+| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.5 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
+| Dernière tâche terminée | 2.5 KPI d'activité (`MetricsService`, `/metrics/activity` et `/metrics/timeseries`, tableau de bord Activité), branche `feat/2-5-kpi` |
+| Prochaine tâche | Relecture et test manuel de 2.5 par l'utilisateur, puis 2.6 Préparation de la séance 2 |
 | Blocages | — |
 | Dernière mise à jour | 15/12/2026 |
 
@@ -144,13 +144,14 @@
 - [x] B — Page du projet : bouton « Supprimer le projet » avec confirmation (dépôt, analyses et données effacés en cascade). *(Ajout demandé pendant le test manuel de 2.4.)*
 
 ### 2.5 KPI d'activité (MVP)
-- [ ] 🎯 A — `MetricsService` : KPI commits (total, par semaine, carte jour × heure, taille, churn).
-- [ ] 🎯 A — KPI contributeurs (actifs, répartition, équilibre, bus factor, jours actifs).
-- [ ] 🎯 A — KPI PR/MR (ouvertes, fusionnées, temps de cycle, première revue, revue → fusion, taille, sans revue).
-- [ ] A — KPI branches, CI (taux de succès, durée médiane), tickets (délai de résolution, bugs), releases.
-- [ ] 🎯 A — `GET /projects/{id}/metrics/activity` et `/metrics/timeseries` avec filtre `from`/`to` (EF-38, EF-39).
-- [ ] 🎯 A — Tests unitaires des formules sur un jeu de données de référence.
-- [ ] 🎯 B — Tableau de bord du projet : en-tête, sélecteur de période (7 j, 30 j, 90 j, tout, personnalisé), onglet Activité avec graphiques Recharts.
+- [x] 🎯 A — `MetricsService` : KPI commits (total, par semaine, carte jour × heure, taille, churn).
+- [x] 🎯 A — KPI contributeurs (actifs, répartition, équilibre, bus factor, jours actifs).
+- [x] 🎯 A — KPI PR/MR (ouvertes, fusionnées, temps de cycle, première revue, revue → fusion, taille, sans revue).
+- [x] A — KPI branches, CI (taux de succès, durée médiane), tickets (délai de résolution, bugs), releases.
+- [x] 🎯 A — `GET /projects/{id}/metrics/activity` et `/metrics/timeseries` avec filtre `from`/`to` (EF-38, EF-39).
+- [x] 🎯 A — Tests unitaires des formules sur un jeu de données de référence.
+- [x] 🎯 B — Tableau de bord du projet : en-tête, sélecteur de période (7 j, 30 j, 90 j, tout, personnalisé), onglet Activité avec graphiques Recharts.
+  - Fait sur la page du projet : 4 sections de cartes KPI (commits, contributeurs, PR, CI/tickets/releases/branches), commits par semaine, lignes ajoutées/supprimées, carte jour × heure, répartition par contributeur.
 - [ ] B — Onglets PR/MR, CI/CD, Tickets, Synchronisations, Paramètres.
 
 ### 2.6 Préparation de la séance 2
