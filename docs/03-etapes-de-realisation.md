@@ -271,3 +271,38 @@
 | 13/12/2026 | Produit renommé **FlowLens** (dépôt `flowlens`). |
 | 13/12/2026 | Frontend : React 19 + TypeScript 7 + Vite 8 (versions actuelles du modèle Vite) ; linter oxlint au lieu d'ESLint (typescript-eslint incompatible avec TS 7) ; FluentAssertions 7.x (licence Apache 2.0, la v8 est sous licence commerciale). |
 | 13/12/2026 | MVP : GitHub, GitLab, Bitbucket Cloud, GitLab auto-hébergé, GitHub Enterprise Server. Bonus : Azure DevOps, Bitbucket Data Center, Gitea. |
+| 16/12/2026 | Calcul des KPI en mémoire sur les lignes de la période (après filtre par dépôt) plutôt qu'en SQL : plus simple, testable avec la base InMemory, assez rapide pour le MVP. |
+| 16/12/2026 | Médianes plutôt que moyennes pour les durées (temps de cycle, revue, résolution, CI) : une PR restée ouverte des mois ne fausse pas l'indicateur. Arrondi à 1 décimale, `null` sans données. |
+| 16/12/2026 | Période des KPI = [from, to[ en UTC ; `to` absent = maintenant, `from` absent = tout l'historique. Paramètres du service nommés `since`/`until` (l'analyseur CA1716 refuse `to`), l'API garde `from`/`to`. |
+| 16/12/2026 | Tableau de bord chargé à la demande (`React.lazy`) pour ne pas alourdir le reste du site avec Recharts. |
+| 16/12/2026 | Nouvelles tentatives Polly (3, exponentielles) ajoutées aussi au client de collecte `git-provider` : elles ne couvraient que la détection du lien. |
+| 16/12/2026 | Dates des phases retirées de ce fichier (planning non suivi tel quel) ; l'assistant IA local devient l'étape 0.0. |
+
+---
+
+## Journal des sessions
+
+### 2026-12-20 19:51 UTC — 2.5 KPI d'activité, guides d'explication et nettoyage des docs
+
+**Ce qui a été fait**
+- 2.5 KPI d'activité terminée et fusionnée dans `main` (PR #14, branche `feat/2-5-kpi`) :
+  - `Application/Metrics` : contrats `ActivityMetricsResponse`, `TimeseriesResponse`, `IMetricsService`, `MetricsErrors.InvalidPeriod` ; formules pures `ActivityFormulas` (médiane, bus factor, part du plus actif, taille S/M/L/XL, début de semaine UTC).
+  - `Infrastructure/Metrics/MetricsService` : KPI commits, contributeurs, PR/MR, branches, CI, tickets, releases ; série hebdomadaire avec semaines vides.
+  - `Api/Controllers/MetricsController` : `GET /api/v1/projects/{id}/metrics/activity` et `/metrics/timeseries` (`from`/`to`), 400 `invalid-period`, 404 pour le projet d'un autre utilisateur.
+  - Frontend : `metricsApi.ts`, `PeriodPicker`, `KpiCard`, `ActivityCharts` (Recharts + carte jour × heure), `ProjectActivity`, intégré à `ProjectPage`.
+  - Tests : 118 unitaires (26 nouveaux), 68 d'intégration (8 nouveaux), 43 frontend ; lint, format et build verts.
+- Correctif : le client HTTP de collecte (`git-provider`) n'avait pas de nouvelles tentatives Polly ; ajoutées (`DependencyInjection.cs`).
+- Docs : dates des phases retirées de ce fichier, étape 0.0 « Assistant IA local » en tête ; mentions d'assistant IA retirées du README et de la memory bank.
+- Documents d'explication produits hors dépôt : « FlowLens, Phase 0 to Phase 2 explained » (étapes, technologies, fonctions) et le PDF « FlowLens Engineering Guide » (configuration, gestion des erreurs, sessions et concurrence, quotas des fournisseurs, origine de chaque chiffre du tableau de bord).
+- Analyse d'une tentative avec Cline (LLM local) : boucle sur le build car chaque commande repart de la racine du dépôt (`cd` perdu) et `&&` n'existe pas dans PowerShell 5.1.
+
+**Décisions et raisons** : voir les lignes du 16/12/2026 dans le journal des décisions ci-dessus.
+
+**Fichiers modifiés** : `backend/src/FlowLens.Application/Metrics/*`, `backend/src/FlowLens.Infrastructure/Metrics/MetricsService.cs`, `backend/src/FlowLens.Infrastructure/DependencyInjection.cs`, `backend/src/FlowLens.Api/Controllers/MetricsController.cs`, `backend/tests/FlowLens.UnitTests/Metrics/ActivityFormulasTests.cs`, `backend/tests/FlowLens.IntegrationTests/Metrics/MetricsTests.cs`, `frontend/src/api/types.ts`, `frontend/src/features/projects/{metricsApi.ts, PeriodPicker.tsx, KpiCard.tsx, ActivityCharts.tsx, ProjectActivity.tsx, ProjectPage.tsx}` et leurs tests, `docs/03-etapes-de-realisation.md`, `README.md`, `memory-bank/activeContext.md`, `memory-bank/progress.md`.
+
+**Tâche en cours** : question ouverte sur deux inscriptions simultanées avec le même e-mail. Un seul compte est créé (index unique sur `NormalizedUserName`), mais la seconde requête reçoit une erreur 500 au lieu de la réponse neutre « vérifiez votre boîte mail ». Correctif proposé, en attente de l'accord de l'utilisateur.
+
+**Prochaines étapes**
+- Sur accord : intercepter l'erreur d'unicité dans `AuthService.RegisterAsync` et renvoyer la réponse neutre, avec un test de deux inscriptions simultanées.
+- 2.6 Préparation de la séance 2 : répétition de la démonstration sur un vrai dépôt, tag `v0.2.0`.
+- Restes : `PUT /credentials`, page « Mes jetons d'accès », onglets PR/MR, CI/CD, Tickets du tableau de bord ; réglages GitHub de la Phase 0 ; répétition de la démo et tag `v0.1.0` de la Phase 1.
