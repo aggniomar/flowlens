@@ -12,8 +12,8 @@
 | Champ | Valeur |
 |---|---|
 | Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.5 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | Déploiement automatique vers Azure (`cd.yml`, guide), branche `feat/azure-deployment` |
-| Prochaine tâche | Fusion de `feat/azure-deployment`, création des services Azure ([guide](06-deploiement.md)), puis 3.1 Métriques DORA |
+| Dernière tâche terminée | Déploiement automatique (`cd.yml`) fusionné (PR #23), premier CD réussi, image publique sur GHCR |
+| Prochaine tâche | Création des services Azure et Brevo ([guide](06-deploiement.md), sections 2 puis 4 à 11), puis 3.1 Métriques DORA |
 | Blocages | — |
 | Dernière mise à jour | 22/12/2026 |
 
@@ -25,7 +25,7 @@
 | 1. Comptes (inscription, e-mail, connexion) | 🎯 Séance 1 | 90 % |
 | 2. Projets, détection du lien, GitHub et GitLab, KPI | 🎯 Séance 2 | 85 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | — | 0 % |
-| 4. DevSecOps, CD, finitions, documentation | 🎯 Séance 3 | 0 % |
+| 4. DevSecOps, CD, finitions, documentation | 🎯 Séance 3 | 15 % |
 | 5. Objectifs bonus | — | 0 % |
 
 ---
@@ -217,6 +217,7 @@
 - [ ] ⭐ B — OWASP ZAP baseline après déploiement staging, SBOM CycloneDX, signature Cosign.
 
 ### 4.2 Livraison continue
+> 22/12 : `cd.yml` est écrit ; la partie image → essai → GHCR fonctionne, le déploiement vers Azure reste à tester et Trivy à ajouter. Azure App Service remplace les serveurs, donc `deploy.sh`, Nginx et les secrets SSH ne sont plus nécessaires.
 - [ ] 🎯 B — Écrire `cd.yml` : build images → Trivy → push GHCR (sur `main` et tags `v*`).
 - [ ] 🎯 B — Écrire `deploy/deploy.sh` (sans Docker Compose) et `deploy/nginx-site.conf`.
 - [ ] 🎯 B — Tester `deploy.sh` sur une VM locale (ou WSL) en attendant les serveurs.
@@ -358,3 +359,13 @@
 **Vérifications** : `cd.yml` contrôlé avec actionlint. Image testée avec les réglages prévus pour Azure : démarrage, version, limite de connexions par visiteur derrière un proxy, 6 connexions à la base. Historique Git : aucun jeton ni clé trouvé. Non testé : le CD sur GitHub et les services Azure réels. Le scan Trivy du CD reste à faire (phase 4).
 
 **Prochaines étapes** : fusionner, suivre le guide, vérifier le site en ligne, puis 3.1 Métriques DORA.
+
+### 2026-12-22 17:53 — Fusion d'Azure et passage à une nouvelle session
+
+**Ce qui a été fait** (branche `docs/session-handoff`)
+- PR #23 fusionnée. Premier CD sur `main` : job `image` réussi, job `deploy` ignoré comme prévu.
+- Image GHCR vérifiée : téléchargeable sans mot de passe.
+- `memory-bank/activeContext.md` réorganisé : section « Reprendre ici » pour démarrer une nouvelle session.
+- PR Dependabot examinées : 20, 24, 25 et 27 à ne pas fusionner.
+
+**Prochaines étapes** : créer les services Azure et Brevo avec le guide, vérifier le site en ligne, puis 3.1 Métriques DORA.

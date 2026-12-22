@@ -32,6 +32,8 @@ L'alerte prévient, elle n'arrête rien.
 
 ## 3. Rendre l'image publique
 
+> Déjà fait : image publiée et téléchargeable sans mot de passe depuis le 22/12/2026. Passer à l'étape 4.
+
 Après la fusion de la PR, attendre que **Actions → CD** soit vert (`deploy` est ignoré, c'est normal : Azure n'existe pas encore). Puis :
 
 1. Profil GitHub → **Packages** → `flowlens` → **Package settings**.
