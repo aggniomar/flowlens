@@ -15,7 +15,7 @@ RUN echo "$COMMIT" > dist/version.txt
 
 # 2. Build the API. The project files come first: packages are downloaded again only when they change.
 # Same folders as in the repository: .editorconfig exempts the generated migrations from the strict rules by path.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS backend
 WORKDIR /repo
 COPY .editorconfig ./
 WORKDIR /repo/backend
