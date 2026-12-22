@@ -4,7 +4,7 @@ namespace FlowLens.Application.Providers;
 public sealed record RepositoryAccess(RepositoryLocator Locator, string ExternalId, string? DefaultBranch, string? Token);
 
 /// <summary>A commit of the default branch. Additions and deletions are null when the list does not give them (GitHub).</summary>
-public sealed record RemoteCommit(string Sha, string? AuthorLogin, string? AuthorName, DateTime AuthoredAt, int? Additions, int? Deletions);
+public sealed record RemoteCommit(string Sha, string? AuthorLogin, string? AuthorName, DateTime AuthoredAt, bool IsMerge, int? Additions, int? Deletions);
 
 public sealed record CommitStats(int Additions, int Deletions);
 
@@ -38,4 +38,5 @@ public sealed record RemoteRelease(string TagName, bool IsPrerelease, DateTime P
 /// <summary>An issue. State: Open or Closed. Labels: comma-separated.</summary>
 public sealed record RemoteIssue(int Number, string State, string? Labels, DateTime CreatedAt, DateTime? ClosedAt);
 
-public sealed record RemoteBranch(string Name, DateTime? LastCommitAt);
+/// <summary>A branch and its last commit. The date is null when the list does not give it (GitHub).</summary>
+public sealed record RemoteBranch(string Name, string? LastCommitSha, DateTime? LastCommitAt);

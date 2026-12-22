@@ -34,6 +34,52 @@ public sealed class MetricsTests(FlowLensApiFactory factory)
     }
 
     [Fact]
+    public async Task Activity_CountsMergeCommitsButNotInTheAverageSize()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var project = await SeedAsync(client, (db, repo) =>
+        {
+            var merge = Commit(repo, "omar", At(3, 10), 0, 0);
+            merge.IsMerge = true;
+            db.Commits.AddRange(Commit(repo, "omar", At(2, 10), 10, 2), merge);
+        });
+
+        var commits = (await GetActivityAsync(client, project, December)).Commits;
+
+        (commits.Total, commits.Additions, commits.AverageSize).Should().Be((2, 10, 12.0));
+    }
+
+    [Theory]
+    [InlineData("Asia/Tokyo", 3, 8)]
+    [InlineData("Nowhere/Unknown", 2, 23)]
+    public async Task Activity_ShowsTheHeatmapInTheRequestedTimeZone(string timeZone, int day, int hour)
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var project = await SeedAsync(client, (db, repo) => db.Commits.Add(Commit(repo, "omar", At(2, 23), 1, 0)));
+
+        var kpis = await GetActivityAsync(client, project, $"{December}&timeZone={Uri.EscapeDataString(timeZone)}");
+
+        kpis.Commits.Heatmap.Should().Equal(new HeatmapCell(day, hour, 1));
+    }
+
+    [Fact]
+    public async Task Activity_SplitsThePullRequestsOfThePeriodByOutcome()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var project = await SeedAsync(client, (db, repo) => db.PullRequests.AddRange(
+            new PullRequest { RepositoryId = repo, Number = 1, Title = "before the period", State = "Merged", CreatedAt = At(2, 8).AddMonths(-1), MergedAt = At(2, 9) },
+            new PullRequest { RepositoryId = repo, Number = 2, Title = "merged", State = "Merged", CreatedAt = At(2, 8), MergedAt = At(3, 8) },
+            new PullRequest { RepositoryId = repo, Number = 3, Title = "closed", State = "Closed", CreatedAt = At(2, 8), ClosedAt = At(3, 8) },
+            new PullRequest { RepositoryId = repo, Number = 4, Title = "open", State = "Open", CreatedAt = At(2, 8) }));
+
+        var pr = (await GetActivityAsync(client, project, December)).PullRequests;
+
+        pr.Opened.Should().Be(3);
+        pr.Outcomes.Should().Be(new PullRequestOutcomes(1, 1, 1), "the parts add up to the total");
+        pr.Merged.Should().Be(2, "both were merged in the period");
+    }
+
+    [Fact]
     public async Task Activity_ComputesPullRequestTimes()
     {
         var client = await TestAuth.CreateLoggedInClientAsync(factory);

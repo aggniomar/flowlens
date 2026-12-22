@@ -9,5 +9,8 @@ public class Branch
 
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>Tip of the branch: its date is read again only when it moves.</summary>
+    public string? LastCommitSha { get; set; }
+
     public DateTime? LastCommitAt { get; set; }
 }

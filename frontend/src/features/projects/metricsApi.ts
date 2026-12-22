@@ -30,11 +30,17 @@ export function periodQuery(period: Period, now = new Date()): string {
 export const metricsQueryKey = (projectId: string, period: Period) =>
   ['metrics', projectId, period.preset, period.from, period.to] as const
 
+/** The browser's time zone (e.g. "Africa/Casablanca"), so the heatmap shows the viewer's hours. */
+export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
 export const metricsApi = {
-  activity: (projectId: string, period: Period) =>
-    apiFetch<ActivityMetricsResponse>(
-      `/projects/${projectId}/metrics/activity${periodQuery(period)}`,
-    ),
+  activity: (projectId: string, period: Period) => {
+    const query = periodQuery(period)
+    const timeZone = `timeZone=${encodeURIComponent(localTimeZone())}`
+    return apiFetch<ActivityMetricsResponse>(
+      `/projects/${projectId}/metrics/activity${query ? `${query}&` : '?'}${timeZone}`,
+    )
+  },
   timeseries: (projectId: string, period: Period) =>
     apiFetch<TimeseriesResponse>(`/projects/${projectId}/metrics/timeseries${periodQuery(period)}`),
 }

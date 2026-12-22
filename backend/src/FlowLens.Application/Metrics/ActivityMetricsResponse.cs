@@ -15,15 +15,17 @@ public sealed record ActivityMetricsResponse(
 
 public sealed record CommitMetrics(int Total, double AverageSize, int Additions, int Deletions, IReadOnlyList<HeatmapCell> Heatmap);
 
-/// <summary>DayOfWeek : 0 = lundi … 6 = dimanche. Hour : 0 à 23, en UTC.</summary>
+/// <summary>DayOfWeek : 0 = lundi … 6 = dimanche. Hour : 0 à 23, dans le fuseau demandé (UTC par défaut).</summary>
 public sealed record HeatmapCell(int DayOfWeek, int Hour, int Count);
 
 public sealed record ContributorMetrics(int Active, IReadOnlyList<ContributorShare> Distribution, double? TopShare, int BusFactor, int ActiveDays);
 
 public sealed record ContributorShare(string Author, int Commits, double Share);
 
+/// <summary>Opened = PR créées sur la période ; Outcomes = ce qu'elles sont devenues (la somme fait Opened). Merged = PR fusionnées sur la période, même créées avant.</summary>
 public sealed record PullRequestMetrics(
     int Opened,
+    PullRequestOutcomes Outcomes,
     int Merged,
     int ClosedWithoutMerge,
     int OpenNow,
@@ -33,6 +35,8 @@ public sealed record PullRequestMetrics(
     double? MedianSize,
     SizeBuckets Sizes,
     double? MergedWithoutReviewRate);
+
+public sealed record PullRequestOutcomes(int Merged, int Closed, int Open);
 
 public sealed record SizeBuckets(int S, int M, int L, int Xl);
 

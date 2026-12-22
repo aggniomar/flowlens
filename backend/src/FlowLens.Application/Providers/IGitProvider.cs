@@ -18,11 +18,17 @@ public interface IGitProvider
     /// <summary>The repository, or null if it does not exist or the token (or its absence) gives no access.</summary>
     Task<RemoteRepository?> GetRepositoryAsync(RepositoryLocator repository, string? token, CancellationToken cancellationToken = default);
 
-    /// <summary>Commits of the default branch, newest first.</summary>
-    IAsyncEnumerable<RemoteCommit> GetCommitsAsync(RepositoryAccess repository, DateTime? since, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Every commit of the default branch, newest first. Never filtered by date: a branch merged today brings commits
+    /// written days ago, which a date filter would miss.
+    /// </summary>
+    IAsyncEnumerable<RemoteCommit> GetCommitsAsync(RepositoryAccess repository, CancellationToken cancellationToken = default);
 
     /// <summary>Lines added and removed by one commit, for providers whose list does not give them.</summary>
     Task<CommitStats?> GetCommitStatsAsync(RepositoryAccess repository, string sha, CancellationToken cancellationToken = default);
+
+    /// <summary>Date of one commit, for providers whose branch list does not give it.</summary>
+    Task<DateTime?> GetCommitDateAsync(RepositoryAccess repository, string sha, CancellationToken cancellationToken = default);
 
     /// <summary>Pull/merge requests created or updated since the date, most recently updated first.</summary>
     IAsyncEnumerable<RemotePullRequest> GetPullRequestsAsync(RepositoryAccess repository, DateTime? since, CancellationToken cancellationToken = default);

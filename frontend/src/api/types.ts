@@ -129,7 +129,7 @@ export interface CommitMetrics {
   heatmap: HeatmapCell[]
 }
 
-/** dayOfWeek: 0 = Monday … 6 = Sunday; hour in UTC. */
+/** dayOfWeek: 0 = Monday … 6 = Sunday; hour in the requested time zone. */
 export interface HeatmapCell {
   dayOfWeek: number
   hour: number
@@ -144,8 +144,10 @@ export interface ContributorMetrics {
   activeDays: number
 }
 
+/** opened: created in the period; outcomes: what they became (adds up to opened); merged: merged in the period. */
 export interface PullRequestMetrics {
   opened: number
+  outcomes: { merged: number; closed: number; open: number }
   merged: number
   closedWithoutMerge: number
   openNow: number

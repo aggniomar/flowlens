@@ -44,11 +44,9 @@ public sealed class GitHubProvider(IHttpClientFactory httpClientFactory, IOption
 
     public override async IAsyncEnumerable<RemoteCommit> GetCommitsAsync(
         RepositoryAccess repository,
-        DateTime? since,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var query = $"per_page=100{Branch(repository)}{(since is { } s ? $"&since={Iso(s)}" : "")}";
-        await foreach (var item in GetAllAsync(Url(repository, $"commits?{query}"), Token(repository), cancellationToken: cancellationToken))
+        await foreach (var item in GetAllAsync(Url(repository, $"commits?per_page=100{Branch(repository)}"), Token(repository), cancellationToken: cancellationToken))
         {
             // The list has no line counts: GetCommitStatsAsync reads them for new commits only.
             yield return new RemoteCommit(
@@ -56,6 +54,7 @@ public sealed class GitHubProvider(IHttpClientFactory httpClientFactory, IOption
                 GetText(item, "author", "login"),
                 GetText(item, "commit", "author", "name"),
                 GetDate(item, "commit", "author", "date") ?? DateTime.UnixEpoch,
+                IsMerge: Get(item, "parents") is { ValueKind: System.Text.Json.JsonValueKind.Array } parents && parents.GetArrayLength() > 1,
                 Additions: null,
                 Deletions: null);
         }
@@ -71,6 +70,18 @@ public sealed class GitHubProvider(IHttpClientFactory httpClientFactory, IOption
 
         using var json = await ReadJsonAsync(response, cancellationToken);
         return new CommitStats(GetInt(json.RootElement, "stats", "additions"), GetInt(json.RootElement, "stats", "deletions"));
+    }
+
+    public override async Task<DateTime?> GetCommitDateAsync(RepositoryAccess repository, string sha, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(Url(repository, $"commits/{sha}"), Token(repository), cancellationToken);
+        if (response is null)
+        {
+            return null;
+        }
+
+        using var json = await ReadJsonAsync(response, cancellationToken);
+        return GetDate(json.RootElement, "commit", "committer", "date");
     }
 
     public override async IAsyncEnumerable<RemotePullRequest> GetPullRequestsAsync(
@@ -237,8 +248,8 @@ public sealed class GitHubProvider(IHttpClientFactory httpClientFactory, IOption
     {
         await foreach (var item in GetAllAsync(Url(repository, "branches?per_page=100"), Token(repository), cancellationToken: cancellationToken))
         {
-            // The list gives the last commit's sha but not its date; one call per branch would be too costly.
-            yield return new RemoteBranch(GetText(item, "name") ?? string.Empty, LastCommitAt: null);
+            // The list gives the last commit's sha but not its date: GetCommitDateAsync reads it when the branch moved.
+            yield return new RemoteBranch(GetText(item, "name") ?? string.Empty, GetText(item, "commit", "sha"), LastCommitAt: null);
         }
     }
 

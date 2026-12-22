@@ -23,6 +23,7 @@ public sealed class MetricsService(AppDbContext db, TimeProvider timeProvider) :
         Guid projectId,
         DateTime? since,
         DateTime? until,
+        string? timeZone = null,
         CancellationToken cancellationToken = default)
     {
         var period = await OpenAsync(projectId, since, until, cancellationToken);
@@ -57,7 +58,7 @@ public sealed class MetricsService(AppDbContext db, TimeProvider timeProvider) :
             projectId,
             since,
             end,
-            CommitKpis(commits),
+            CommitKpis(commits, Zone(timeZone)),
             ContributorKpis(commits),
             PullRequestKpis(pullRequests, InPeriod),
             new BranchMetrics(branches.Count, branches.Count(b => b.LastCommitAt < end - _inactiveBranchAge)),
@@ -151,13 +152,18 @@ public sealed class MetricsService(AppDbContext db, TimeProvider timeProvider) :
         return (repositoryId, end);
     }
 
-    private static CommitMetrics CommitKpis(List<Commit> commits) => new(
+    private static TimeZoneInfo Zone(string? id) =>
+        !string.IsNullOrWhiteSpace(id) && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TimeZoneInfo.Utc;
+
+    /// <summary>Merge commits count as commits, but carry no lines: they are left out of the average size.</summary>
+    private static CommitMetrics CommitKpis(List<Commit> commits, TimeZoneInfo zone) => new(
         commits.Count,
-        commits.Count == 0 ? 0 : Math.Round(commits.Average(c => c.Additions + c.Deletions), 1),
+        Math.Round(commits.Where(c => !c.IsMerge).Select(c => (double)(c.Additions + c.Deletions)).DefaultIfEmpty(0).Average(), 1),
         commits.Sum(c => c.Additions),
         commits.Sum(c => c.Deletions),
         commits
-            .GroupBy(c => (Day: MondayBasedDay(c.AuthoredAt.DayOfWeek), c.AuthoredAt.Hour))
+            .Select(c => TimeZoneInfo.ConvertTimeFromUtc(c.AuthoredAt, zone))
+            .GroupBy(at => (Day: MondayBasedDay(at.DayOfWeek), at.Hour))
             .Select(g => new HeatmapCell(g.Key.Day, g.Key.Hour, g.Count()))
             .OrderBy(c => c.DayOfWeek).ThenBy(c => c.Hour)
             .ToList());
@@ -182,18 +188,20 @@ public sealed class MetricsService(AppDbContext db, TimeProvider timeProvider) :
 
     private static PullRequestMetrics PullRequestKpis(List<PullRequest> pullRequests, Func<DateTime, bool> inPeriod)
     {
+        var opened = pullRequests.Where(p => inPeriod(p.CreatedAt)).ToList();
         var merged = pullRequests.Where(p => p.MergedAt is { } m && inPeriod(m)).ToList();
         var reviewed = merged.Where(p => p.FirstReviewAt is not null).ToList();
         var sizes = merged.Select(p => SizeBucket(p.Additions + p.Deletions)).ToList();
 
         return new PullRequestMetrics(
-            pullRequests.Count(p => inPeriod(p.CreatedAt)),
+            opened.Count,
+            new PullRequestOutcomes(opened.Count(p => p.State == "Merged"), opened.Count(p => p.State == "Closed"), opened.Count(p => p.State == "Open")),
             merged.Count,
             pullRequests.Count(p => p.MergedAt is null && p.ClosedAt is { } c && inPeriod(c)),
             pullRequests.Count(p => p.State == "Open"),
             Round(Median(merged.Select(p => Hours(p.CreatedAt, p.MergedAt!.Value)))),
-            Round(Median(pullRequests
-                .Where(p => inPeriod(p.CreatedAt) && p.FirstReviewAt is not null)
+            Round(Median(opened
+                .Where(p => p.FirstReviewAt is not null)
                 .Select(p => Hours(p.CreatedAt, p.FirstReviewAt!.Value)))),
             Round(Median(reviewed.Select(p => Hours(p.FirstReviewAt!.Value, p.MergedAt!.Value)))),
             Round(Median(merged.Select(p => (double)(p.Additions + p.Deletions)))),

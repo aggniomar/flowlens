@@ -1,5 +1,6 @@
 # Avancement (une ligne par case terminée, la plus récente en haut)
 
+- 22/12 — Corrections : commits manquants, lignes comptées deux fois, carte « Pull requests », branches inactives GitHub, fuseau de la carte jour × heure, inscriptions simultanées ; guide `docs/05-indicateurs.md`. 118 tests unitaires, 76 tests d'intégration, 43 tests frontend.
 - 16/12 — 2.5 KPI d'activité : formules (`ActivityFormulas`), `MetricsService`, `GET /projects/{id}/metrics/activity` et `/metrics/timeseries`, tableau de bord Activité (période, cartes, graphiques Recharts, carte jour × heure). 118 tests unitaires, 68 tests d'intégration, 43 tests frontend.
 - 15/12 — 2.4 Analyse : Hangfire, SyncOrchestrator (curseurs, UPSERT idempotent, quotas, erreurs), collecte GitHub et GitLab, endpoints de synchronisation, écran « Analyse en cours ». 92 tests unitaires, 59 tests d'intégration, 26 tests frontend.
 - 15/12 — 2.3 Jetons et ajout du dépôt (avec Polly) : jetons chiffrés, dépôts, synchronisations, tables d'activité, adaptateurs GitHub/GitLab, ajout du dépôt (202), assistant étape 3 complet. 92 tests unitaires, 49 tests d'intégration, 21 tests frontend.
