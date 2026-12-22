@@ -9,5 +9,5 @@
 - API : `GET /api/v1/projects/{id}/metrics/activity?from&to` et `/metrics/timeseries?from&to` (un point par semaine, semaines vides comprises) ; 400 `invalid-period`, 404 projet d'un autre.
 - Frontend : `ProjectActivity` (chargé à la demande sous `ProjectPage` quand `lastSyncAt` existe), `PeriodPicker` (7/30/90 j, tout, personnalisée), `KpiCard`, `ActivityCharts` (Recharts + carte jour × heure en CSS), `metricsApi` (`periodQuery`, `formatHours`).
 - Cline (LLM local) : chaque commande lancée par Cline repart de la racine du dépôt (le `cd` est perdu) et `&&` n'existe pas dans PowerShell 5.1 → lui donner des commandes en une ligne avec chemins complets (`dotnet build D:\PFA_5th\flowlens\backend\FlowLens.sln`).
-- **Prochaine étape** : fusion de `feat/deployment`, mise en ligne avec `docs/06-deploiement.md`, puis 3.1 Métriques DORA.
+- **Prochaine étape** : fusion de `feat/azure-deployment`, mise en ligne sur Azure avec `docs/06-deploiement.md`, puis 3.1 Métriques DORA.
 - Astuce : si l'API tourne pendant un build, utiliser `--artifacts-path` (ou `UseArtifactsOutput`/`ArtifactsPath` pour `dotnet ef` et `dotnet run`).

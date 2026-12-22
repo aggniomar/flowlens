@@ -1,105 +1,161 @@
-# FlowLens — Guide de mise en ligne
+# FlowLens — Guide de mise en ligne (Azure)
 
 ## 1. Ce qui est installé où
 
 ```text
-GitHub (main)  →  Render construit l'image (Dockerfile)  →  conteneur FlowLens (site + API)
-                                                              ├─ Neon   : base PostgreSQL
-                                                              ├─ Brevo  : e-mails
-                                                              └─ GitHub / GitLab : données analysées
+Fusion sur main → CI (tests) → CD : construit l'image, la démarre pour l'essayer, la publie sur GHCR
+                                 └→ Azure App Service télécharge cette image et la lance
+                                        ├─ Azure Database for PostgreSQL : les données
+                                        ├─ Brevo                         : les e-mails
+                                        └─ GitHub / GitLab               : les dépôts analysés
 ```
 
 Une seule image contient le site et l'API. Ils partagent la même adresse, ce qu'exige le cookie de session (`SameSite=Strict`).
 
-| Service | Limite de l'offre gratuite |
-|---|---|
-| Render | Le site s'endort après 15 min sans visite ; environ 1 min pour se réveiller |
-| Neon | 1 Go de données |
-| Brevo | 300 e-mails par jour |
+| Service | Taille | Coût |
+|---|---|---|
+| App Service (Linux) | B1 | Environ 13 $ par mois, pris sur le crédit de 100 $ |
+| PostgreSQL, serveur flexible | B1ms, 32 Go | Gratuit 12 mois (750 h par mois, un seul serveur) |
+| Brevo | Gratuit | 300 e-mails par jour |
 
-Pendant le sommeil, aucune tâche de fond ne tourne : ouvrir le site quelques minutes avant une démonstration.
+Toujours vérifier le prix affiché par Azure avant **Create**. Les libellés du portail peuvent légèrement changer.
 
-## 2. Neon (base de données)
+**Région : Germany West Central** pour tout. Notre abonnement étudiant n'autorise que cinq régions, et le site doit être près de sa base.
 
-1. Ouvrir <https://neon.com> → **Sign up** → **Continue with GitHub**.
-2. **New Project** → nom `flowlens` → région européenne (Francfort) → **Create**.
-3. **Connect** → désactiver **Connection pooling** → choisir le format **.NET**.
-4. Copier la chaîne (`Host=…;Database=…;Username=…;Password=…;…`). C'est un secret.
+## 2. Alerte de budget
 
-Le mode « pooling » est désactivé car Hangfire garde des verrous liés à sa connexion.
+1. <https://portal.azure.com> → chercher **Cost Management** → **Budgets** → **Add**.
+2. Nom `flowlens`, période mensuelle, montant `20`.
+3. Alertes à 50 % et 90 %, avec votre adresse e-mail → **Create**.
 
-## 3. Brevo (e-mails)
+L'alerte prévient, elle n'arrête rien.
 
-1. Ouvrir <https://www.brevo.com> → créer un compte gratuit.
+## 3. Rendre l'image publique
+
+Après la fusion de la PR, attendre que **Actions → CD** soit vert (`deploy` est ignoré, c'est normal : Azure n'existe pas encore). Puis :
+
+1. Profil GitHub → **Packages** → `flowlens` → **Package settings**.
+2. **Change visibility** → **Public** → confirmer.
+
+L'image ne contient aucun secret. Publique, Azure la télécharge sans mot de passe.
+
+## 4. PostgreSQL
+
+1. Chercher **Azure Database for PostgreSQL flexible servers** → **Create**.
+2. **Resource group** → **Create new** → `flowlens-rg`.
+3. Nom du serveur : unique, par exemple `flowlens-db-` suivi de vos initiales. Région **Germany West Central**. PostgreSQL **16**.
+4. **Workload type** : développement. **Compute + storage** → **Burstable**, **B1ms**, **32 GiB**, sans haute disponibilité.
+5. **PostgreSQL authentication only** → administrateur `flowlensadmin` → mot de passe long, **lettres et chiffres uniquement** (un `;` casserait la chaîne de connexion). C'est un secret.
+6. **Networking** → **Public access** → cocher **Allow public access from any Azure service within Azure to this server**. N'ajouter aucune autre adresse.
+7. **Review + create** → vérifier le prix → **Create** (5 à 10 min).
+8. Ouvrir le serveur → **Databases** → **Add** → `flowlens`.
+
+La case de l'étape 6 laisse tout service Azure *tenter* de se connecter : c'est le mot de passe qui protège la base, d'où sa longueur.
+
+Chaîne de connexion à préparer, sur une seule ligne :
+
+```text
+Host=<serveur>.postgres.database.azure.com;Database=flowlens;Username=flowlensadmin;Password=<mot de passe>;SSL Mode=Require;Maximum Pool Size=20
+```
+
+## 5. Brevo (e-mails)
+
+1. <https://www.brevo.com> → créer un compte gratuit.
 2. **Senders, Domains & Dedicated IPs** → **Senders** → **Add a sender** → votre adresse → saisir le code reçu.
 3. **SMTP & API** → **API Keys** → **Generate a new API key** → la copier. C'est un secret.
 
-Nous utilisons l'API web de Brevo, pas SMTP : l'offre gratuite de Render bloque les ports SMTP.
-
-## 4. Jeton GitHub (recommandé)
+## 6. Jeton GitHub (recommandé)
 
 Sans jeton, GitHub limite à 60 requêtes par heure, avec un jeton à 5 000.
 
 GitHub → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token** → accès **Public repositories (read-only)**, aucune autre permission.
 
-## 5. Deux secrets à générer
+## 7. Deux secrets à générer
 
-Lancer cette commande **deux fois** et garder les deux résultats, un par secret :
+Lancer cette commande **deux fois** et garder les deux résultats :
 
 ```powershell
 $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
 
-## 6. Render (le site)
+## 8. App Service (le site)
 
-1. Ouvrir <https://render.com> → **Get Started** → **GitHub**.
-2. **New** → **Web Service** → autoriser l'accès au seul dépôt `flowlens` → le choisir.
-3. Nom `flowlens`, branche `main`, langage **Docker**, région **Frankfurt**, type **Free**.
-4. **Environment Variables** :
+1. Chercher **App Services** → **Create** → **Web App**.
+2. Groupe `flowlens-rg`, nom `flowlens` (ou proche), **Publish : Container**, **Linux**, **Germany West Central**.
+3. **Pricing plan** → **Create new** → **Basic B1**.
+4. Onglet **Container** : si **Sidecar support** est proposé, choisir **Disabled**. Source **Other container registries**, accès **Public**, serveur `https://ghcr.io`, image `aggniomar/flowlens:main`, port `10000` s'il est demandé.
+5. **Review + create** → vérifier le prix → **Create**.
+6. Ouvrir le site → **Overview** → copier **Default domain**.
+
+Le site affiche une erreur tant que l'étape 9 n'est pas faite.
+
+## 9. Réglages du site
+
+**Settings → Environment variables → App settings → Add**, puis **Apply** :
 
 | Nom | Valeur |
 |---|---|
-| `ConnectionStrings__Default` | la chaîne de Neon |
+| `WEBSITES_PORT` | `10000` |
+| `ConnectionStrings__Default` | la chaîne de l'étape 4 |
 | `DataProtection__Secret` | premier secret généré |
 | `Jwt__SigningKey` | second secret généré |
+| `App__FrontendUrl` | `https://` + le Default domain, sans `/` à la fin |
 | `Brevo__ApiKey` | la clé Brevo |
 | `Brevo__From` | l'adresse vérifiée dans Brevo |
 | `GitHub__PlatformToken` | le jeton GitHub |
-| `RateLimiting__AuthPermitLimit` | `60` |
 | `BackgroundJobs__WorkerCount` | `2` |
 
-5. **Advanced** → **Health Check Path** : `/health`. **Auto-Deploy** : après la réussite des contrôles CI, si le choix est proposé.
-6. **Create Web Service**, puis attendre l'état **Live**.
+Puis **Settings → Configuration → General settings** : **Always On** à **On**, **HTTPS Only** à **On**, **SCM Basic Auth Publishing Credentials** à **On** → **Save**.
+
+Enfin **Monitoring → Health check** → **Enable** → chemin `/health`.
 
 Ne jamais mettre ces valeurs dans Git, une capture d'écran ou un message. Ne pas changer `DataProtection__Secret` ensuite : les jetons déjà enregistrés deviendraient illisibles.
 
-## 7. Vérifier
+## 10. Relier GitHub à Azure
+
+1. Azure, page du site → **Overview** → **Download publish profile**. Ce fichier est un secret.
+2. GitHub, dépôt → **Settings** → **Secrets and variables** → **Actions**.
+3. **Secrets** → **New repository secret** → `AZURE_WEBAPP_PUBLISH_PROFILE` → tout le contenu du fichier.
+4. **Variables** → **New repository variable**, deux fois :
+   - `AZURE_WEBAPP_NAME` : le nom du site ;
+   - `AZURE_WEBAPP_URL` : la même valeur que `App__FrontendUrl`.
+5. Supprimer le fichier téléchargé.
+6. **Actions** → **CD** → **Run workflow** → `main`.
+
+Ensuite, chaque fusion sur `main` met le site à jour toute seule.
+
+## 11. Vérifier
 
 1. `https://<adresse>/health` affiche `Healthy`.
-2. Inscription, e-mail reçu (regarder aussi les indésirables), confirmation, connexion.
-3. Création d'un projet avec le lien de notre dépôt, analyse, choix de « Tout ».
+2. `https://<adresse>/version.txt` affiche le dernier commit de `main`.
+3. Inscription, e-mail reçu (regarder aussi les indésirables), confirmation, connexion.
+4. Création d'un projet avec le lien de notre dépôt, analyse, choix de « Tout ».
 
 La base en ligne est neuve : les comptes créés en local n'y sont pas.
 
-## 8. En cas de problème
+## 12. En cas de problème
+
+Les messages se lisent dans Azure : page du site → **Log stream**.
 
 | Symptôme | Cause probable |
 |---|---|
-| `Set DataProtection__Secret…` dans les journaux | Variable absente ou mal orthographiée (deux tirets bas) |
+| `RequestDisallowedByAzure` | Région non autorisée : choisir Germany West Central |
+| B1ms ou B1 indisponible | Essayer une autre région autorisée, la même pour les deux services |
+| L'image n'est pas téléchargée | Paquet GHCR encore privé (étape 3) |
+| `Set DataProtection__Secret…` | Variable absente ou mal orthographiée (deux tirets bas) |
 | `Jwt:SigningKey must be at least 32 bytes` | Clé absente ou trop courte |
+| Le conteneur ne répond pas au démarrage | `WEBSITES_PORT` absent |
+| Connexion à la base refusée | Case « Azure service » non cochée, ou mot de passe incorrect |
 | `Brevo refused an e-mail: 401` | Clé API incorrecte, ou adresse IP à autoriser dans Brevo |
 | `Brevo refused an e-mail: 400` | Expéditeur non vérifié |
-| Première page très lente | Le service se réveille |
-| « Quota de l'API GitHub atteint » | `GitHub__PlatformToken` absent |
+| `deploy` échoue sur le profil de publication | **SCM Basic Auth** désactivé, ou profil téléchargé avant son activation |
+| `deploy` réussit mais la version ne change pas | **Sidecar support** activé : le désactiver dans **Deployment Center** |
 
-## 9. Revenir en arrière
+## 13. Revenir en arrière
 
-Dans Render, **Events** → un déploiement précédent → **Rollback**. Puis corriger dans Git avec une nouvelle PR. Un retour en arrière n'annule pas une migration de base de données.
+Annuler le changement avec `git revert` dans une nouvelle PR : le CD remet l'ancienne version. Pour aller plus vite, dans **Deployment Center**, remplacer `main` dans le nom de l'image par l'identifiant d'un ancien commit. Un retour en arrière n'annule pas une migration de base de données.
 
-## 10. Tester l'image sur son PC
+## 14. Dépenses et plan de secours
 
-Docker Desktop doit être lancé :
-
-```powershell
-docker build -t flowlens:local .
-```
+- Pour ne plus rien payer après la soutenance, supprimer le groupe `flowlens-rg` : **le site et ses données disparaissent définitivement**. Arrêter seulement le site ne suffit pas, le plan B1 reste facturé.
+- Si Azure bloque, la même image fonctionne sur Render avec une base Neon : voir la [version précédente de ce guide](https://github.com/aggniomar/flowlens/blob/1ca322d/docs/06-deploiement.md).

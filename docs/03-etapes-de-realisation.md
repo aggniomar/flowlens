@@ -12,8 +12,8 @@
 | Champ | Valeur |
 |---|---|
 | Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.5 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | Préparation de la mise en ligne (image Docker, clés, e-mails Brevo), branche `feat/deployment` |
-| Prochaine tâche | Fusion de `feat/deployment`, création des comptes Neon, Brevo et Render ([guide](06-deploiement.md)), puis 3.1 Métriques DORA |
+| Dernière tâche terminée | Déploiement automatique vers Azure (`cd.yml`, guide), branche `feat/azure-deployment` |
+| Prochaine tâche | Fusion de `feat/azure-deployment`, création des services Azure ([guide](06-deploiement.md)), puis 3.1 Métriques DORA |
 | Blocages | — |
 | Dernière mise à jour | 22/12/2026 |
 
@@ -285,6 +285,9 @@
 | 22/12/2026 | Une seule image pour le site et l'API : même adresse, exigée par le cookie `SameSite=Strict`, et un seul service à héberger. |
 | 22/12/2026 | Clés Data Protection en base, chiffrées (AES-256-GCM) avec `DataProtection__Secret` gardé hors de la base : le disque de Render est effacé à chaque redémarrage, et une base volée ne suffit pas à lire les jetons. |
 | 22/12/2026 | Migrations appliquées au démarrage du conteneur (`Database__MigrateOnStart`) : un seul serveur, donc pas de concurrence. |
+| 22/12/2026 | Azure for Students remplace Render et Neon : App Service B1 (toujours actif, nécessaire aux tâches de fond) et PostgreSQL B1ms, région Germany West Central. Render et Neon restent le plan de secours. |
+| 22/12/2026 | Le CD publie l'image sur GHCR et la déploie avec un profil de publication Azure. Il remplace le déploiement SSH prévu, faute de serveurs. |
+| 22/12/2026 | Dépôt gardé public : aucun secret dans l'historique, et l'image reste téléchargeable sans mot de passe. |
 
 ---
 
@@ -341,5 +344,17 @@
 - Guide `docs/06-deploiement.md`.
 
 **Vérifications** : 122 tests unitaires (4 nouveaux), 76 d'intégration. Image testée avec PostgreSQL 16 : site, API, 404 des routes inconnues, inscription, connexion ; un lien de confirmation créé avant un redémarrage fonctionne dans un nouveau conteneur ; utilisateur non-root, environ 90 Mo de mémoire. Non testé : Render, Neon et Brevo réels.
+
+**Prochaines étapes** : fusionner, suivre le guide, vérifier le site en ligne, puis 3.1 Métriques DORA.
+
+### 2026-12-22 17:40 — Passage à Azure
+
+**Ce qui a été fait** (branche `feat/azure-deployment`)
+- PR #22 (préparation de la mise en ligne) fusionnée.
+- `cd.yml` : après un CI vert sur `main`, construit l'image, la démarre avec une base vide, la publie sur GHCR, la déploie sur Azure et vérifie que la nouvelle version est en ligne.
+- `/version.txt` indique le commit en ligne. Dependabot surveille aussi le `Dockerfile`.
+- `docs/06-deploiement.md` réécrit pour Azure.
+
+**Vérifications** : `cd.yml` contrôlé avec actionlint. Image testée avec les réglages prévus pour Azure : démarrage, version, limite de connexions par visiteur derrière un proxy, 6 connexions à la base. Historique Git : aucun jeton ni clé trouvé. Non testé : le CD sur GitHub et les services Azure réels. Le scan Trivy du CD reste à faire (phase 4).
 
 **Prochaines étapes** : fusionner, suivre le guide, vérifier le site en ligne, puis 3.1 Métriques DORA.
