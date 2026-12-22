@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FlowLens.Api.Controllers;
 
-/// <summary>Activity KPIs of a project (EF-38) for a period (EF-39): <c>?from=…&amp;to=…</c>, both optional.</summary>
+/// <summary>Activity KPIs of a project (EF-38) for a period (EF-39): <c>?from=…&amp;to=…</c>, both optional.
+/// <c>timeZone</c> (IANA name) sets the hours of the commit heatmap.</summary>
 [Route("api/v1/projects/{projectId:guid}/metrics")]
 [Authorize]
 public sealed class MetricsController(IMetricsService metrics) : ApiControllerBase
@@ -14,9 +15,9 @@ public sealed class MetricsController(IMetricsService metrics) : ApiControllerBa
     [ProducesResponseType<ActivityMetricsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Activity(Guid projectId, [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken cancellationToken)
+    public async Task<IActionResult> Activity(Guid projectId, [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? timeZone, CancellationToken cancellationToken)
     {
-        var result = await metrics.GetActivityAsync(projectId, Utc(from), Utc(to), cancellationToken);
+        var result = await metrics.GetActivityAsync(projectId, Utc(from), Utc(to), timeZone, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : ProblemFrom(result.Error!);
     }
 

@@ -45,11 +45,10 @@ public sealed class GitLabProvider(IHttpClientFactory httpClientFactory) : GitPr
 
     public override async IAsyncEnumerable<RemoteCommit> GetCommitsAsync(
         RepositoryAccess repository,
-        DateTime? since,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var branch = repository.DefaultBranch is { } b ? $"&ref_name={Uri.EscapeDataString(b)}" : "";
-        var url = Url(repository, $"repository/commits?with_stats=true&per_page=100{branch}{Since("since", since)}");
+        var url = Url(repository, $"repository/commits?with_stats=true&per_page=100{branch}");
         await foreach (var item in GetAllAsync(url, repository.Token, cancellationToken: cancellationToken))
         {
             // GitLab gives no account name for a commit author, only a name and an e-mail (never stored).
@@ -58,6 +57,7 @@ public sealed class GitLabProvider(IHttpClientFactory httpClientFactory) : GitPr
                 AuthorLogin: null,
                 GetText(item, "author_name"),
                 GetDate(item, "authored_date") ?? GetDate(item, "created_at") ?? DateTime.UnixEpoch,
+                IsMerge: Get(item, "parent_ids") is { ValueKind: System.Text.Json.JsonValueKind.Array } parents && parents.GetArrayLength() > 1,
                 GetInt(item, "stats", "additions"),
                 GetInt(item, "stats", "deletions"));
         }
@@ -66,6 +66,10 @@ public sealed class GitLabProvider(IHttpClientFactory httpClientFactory) : GitPr
     /// <summary>Never needed: the commit list already carries the stats (<c>with_stats=true</c>).</summary>
     public override Task<CommitStats?> GetCommitStatsAsync(RepositoryAccess repository, string sha, CancellationToken cancellationToken = default) =>
         Task.FromResult<CommitStats?>(null);
+
+    /// <summary>Never needed: the branch list already carries the date.</summary>
+    public override Task<DateTime?> GetCommitDateAsync(RepositoryAccess repository, string sha, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DateTime?>(null);
 
     public override async IAsyncEnumerable<RemotePullRequest> GetPullRequestsAsync(
         RepositoryAccess repository,
@@ -212,7 +216,7 @@ public sealed class GitLabProvider(IHttpClientFactory httpClientFactory) : GitPr
     {
         await foreach (var item in GetAllAsync(Url(repository, "repository/branches?per_page=100"), repository.Token, cancellationToken: cancellationToken))
         {
-            yield return new RemoteBranch(GetText(item, "name") ?? string.Empty, GetDate(item, "commit", "committed_date"));
+            yield return new RemoteBranch(GetText(item, "name") ?? string.Empty, GetText(item, "commit", "id"), GetDate(item, "commit", "committed_date"));
         }
     }
 

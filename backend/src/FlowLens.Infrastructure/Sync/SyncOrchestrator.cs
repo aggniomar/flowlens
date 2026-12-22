@@ -186,13 +186,13 @@ public sealed partial class SyncOrchestrator(
         Action<int> onProgress,
         CancellationToken cancellationToken) => resource switch
         {
-            SyncResources.Commits => InBatchesAsync(provider.GetCommitsAsync(access, since, cancellationToken), batch => UpsertCommitsAsync(provider, access, repositoryId, batch, cancellationToken), onProgress, cancellationToken),
+            SyncResources.Commits => InBatchesAsync(provider.GetCommitsAsync(access, cancellationToken), batch => UpsertCommitsAsync(provider, access, repositoryId, batch, cancellationToken), onProgress, cancellationToken),
             SyncResources.PullRequests => InBatchesAsync(provider.GetPullRequestsAsync(access, since, cancellationToken), batch => UpsertPullRequestsAsync(provider, access, repositoryId, batch, cancellationToken), onProgress, cancellationToken),
             SyncResources.Pipelines => InBatchesAsync(provider.GetPipelineRunsAsync(access, since, cancellationToken), batch => UpsertPipelinesAsync(repositoryId, batch, cancellationToken), onProgress, cancellationToken),
             SyncResources.Deployments => InBatchesAsync(provider.GetDeploymentsAsync(access, since, cancellationToken), batch => UpsertDeploymentsAsync(repositoryId, batch, cancellationToken), onProgress, cancellationToken),
             SyncResources.Releases => InBatchesAsync(provider.GetReleasesAsync(access, cancellationToken), batch => UpsertReleasesAsync(repositoryId, batch, cancellationToken), onProgress, cancellationToken),
             SyncResources.Issues => InBatchesAsync(provider.GetIssuesAsync(access, since, cancellationToken), batch => UpsertIssuesAsync(repositoryId, batch, cancellationToken), onProgress, cancellationToken),
-            SyncResources.Branches => InBatchesAsync(provider.GetBranchesAsync(access, cancellationToken), batch => UpsertBranchesAsync(repositoryId, batch, cancellationToken), onProgress, cancellationToken),
+            SyncResources.Branches => InBatchesAsync(provider.GetBranchesAsync(access, cancellationToken), batch => UpsertBranchesAsync(provider, access, repositoryId, batch, cancellationToken), onProgress, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(resource), resource, null),
         };
 
@@ -235,11 +235,25 @@ public sealed partial class SyncOrchestrator(
     private async Task UpsertCommitsAsync(IGitProvider provider, RepositoryAccess access, Guid repositoryId, IReadOnlyList<RemoteCommit> batch, CancellationToken cancellationToken)
     {
         var shas = batch.Select(c => c.Sha).ToList();
-        var known = await db.Commits.Where(c => c.RepositoryId == repositoryId && shas.Contains(c.Sha)).Select(c => c.Sha).ToHashSetAsync(cancellationToken);
-        foreach (var remote in batch.DistinctBy(c => c.Sha).Where(c => !known.Contains(c.Sha)))
+        var known = await db.Commits.Where(c => c.RepositoryId == repositoryId && shas.Contains(c.Sha)).ToDictionaryAsync(c => c.Sha, cancellationToken);
+        foreach (var remote in batch.DistinctBy(c => c.Sha))
         {
+            if (known.TryGetValue(remote.Sha, out var stored))
+            {
+                // Rows collected before merges were recognised still carry the merged branch's lines.
+                if (remote.IsMerge && !stored.IsMerge)
+                {
+                    stored.IsMerge = true;
+                    stored.Additions = 0;
+                    stored.Deletions = 0;
+                }
+
+                continue;
+            }
+
             // A commit never changes: only new ones are stored, and only they cost a stats call on GitHub.
-            var stats = remote.Additions is null ? await provider.GetCommitStatsAsync(access, remote.Sha, cancellationToken) : null;
+            // The lines of a merge commit are those of the branch it merges: counting them would double the totals.
+            var stats = remote.Additions is null && !remote.IsMerge ? await provider.GetCommitStatsAsync(access, remote.Sha, cancellationToken) : null;
             db.Commits.Add(new Commit
             {
                 RepositoryId = repositoryId,
@@ -247,8 +261,9 @@ public sealed partial class SyncOrchestrator(
                 AuthorLogin = remote.AuthorLogin,
                 AuthorName = remote.AuthorName,
                 AuthoredAt = remote.AuthoredAt,
-                Additions = remote.Additions ?? stats?.Additions ?? 0,
-                Deletions = remote.Deletions ?? stats?.Deletions ?? 0,
+                IsMerge = remote.IsMerge,
+                Additions = remote.IsMerge ? 0 : remote.Additions ?? stats?.Additions ?? 0,
+                Deletions = remote.IsMerge ? 0 : remote.Deletions ?? stats?.Deletions ?? 0,
                 OnDefaultBranch = true,
             });
         }
@@ -374,10 +389,16 @@ public sealed partial class SyncOrchestrator(
         }
     }
 
-    private async Task UpsertBranchesAsync(Guid repositoryId, IReadOnlyList<RemoteBranch> batch, CancellationToken cancellationToken)
+    private async Task UpsertBranchesAsync(IGitProvider provider, RepositoryAccess access, Guid repositoryId, IReadOnlyList<RemoteBranch> batch, CancellationToken cancellationToken)
     {
         var names = batch.Select(b => b.Name).ToList();
         var existing = await db.Branches.Where(b => b.RepositoryId == repositoryId && names.Contains(b.Name)).ToDictionaryAsync(b => b.Name, cancellationToken);
+
+        // The tip of a merged branch is a commit already collected: its date is known without another call.
+        var tips = batch.Where(b => b.LastCommitAt is null).Select(b => b.LastCommitSha).OfType<string>().ToList();
+        var knownDates = await db.Commits
+            .Where(c => c.RepositoryId == repositoryId && tips.Contains(c.Sha))
+            .ToDictionaryAsync(c => c.Sha, c => c.AuthoredAt, cancellationToken);
         foreach (var remote in batch.DistinctBy(b => b.Name))
         {
             if (!existing.TryGetValue(remote.Name, out var branch))
@@ -386,7 +407,16 @@ public sealed partial class SyncOrchestrator(
                 db.Branches.Add(branch);
             }
 
-            branch.LastCommitAt = remote.LastCommitAt ?? branch.LastCommitAt;
+            if (remote.LastCommitAt is { } date)
+            {
+                branch.LastCommitAt = date;
+            }
+            else if (remote.LastCommitSha is { } sha && (sha != branch.LastCommitSha || branch.LastCommitAt is null))
+            {
+                branch.LastCommitAt = knownDates.TryGetValue(sha, out var known) ? known : await provider.GetCommitDateAsync(access, sha, cancellationToken);
+            }
+
+            branch.LastCommitSha = remote.LastCommitSha;
         }
     }
 

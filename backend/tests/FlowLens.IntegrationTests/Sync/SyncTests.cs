@@ -50,6 +50,79 @@ public sealed class SyncTests(FlowLensApiFactory factory)
     }
 
     [Fact]
+    public async Task Sync_FindsCommitsWrittenBeforeTheLastSyncButMergedAfterIt()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var repo = GitHubRepository();
+        var (project, firstJob) = await AddRepositoryAsync(client, $"https://github.com/acme/{repo}");
+        await factory.RunSyncAsync(firstJob);
+
+        // A branch written on 1 December is merged now: its commit keeps its old date.
+        var api = $"https://api.github.com/repos/acme/{repo}";
+        factory.ProviderApi.Respond($"{api}/commits?per_page=100&sha=main", HttpStatusCode.OK, $$$$"""
+            [{"sha":"m3{{{{repo}}}}","parents":[{"sha":"b2"},{"sha":"c3"}],"author":{"login":"omar"},"commit":{"author":{"name":"Omar","date":"2026-12-20T10:00:00Z"}}},
+             {"sha":"c3{{{{repo}}}}","parents":[{"sha":"a1"}],"author":{"login":"omar"},"commit":{"author":{"name":"Omar","date":"2026-12-01T11:00:00Z"}}},
+             {"sha":"b2{{{{repo}}}}","parents":[{"sha":"a1"}],"author":null,"commit":{"author":{"name":"Yassir","date":"2026-12-02T10:00:00+01:00"}}},
+             {"sha":"a1{{{{repo}}}}","parents":[],"author":{"login":"omar"},"commit":{"author":{"name":"Omar","date":"2026-12-01T10:00:00Z"}}}]
+            """);
+        factory.ProviderApi.Respond($"{api}/commits/c3{repo}", HttpStatusCode.OK, """{"stats":{"additions":40,"deletions":0}}""");
+        factory.ProviderApi.Respond($"{api}/commits/m3{repo}", HttpStatusCode.OK, """{"stats":{"additions":40,"deletions":0}}""");
+        var second = (await (await client.PostAsync($"/api/v1/projects/{project}/sync", null)).Content.ReadFromJsonAsync<SyncJobResponse>())!;
+        await factory.RunSyncAsync(second.Id);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var repositoryId = await RepositoryIdAsync(db, firstJob);
+        var commits = await db.Commits.Where(c => c.RepositoryId == repositoryId).ToListAsync();
+        commits.Should().HaveCount(4);
+        commits.Sum(c => c.Additions).Should().Be(55, "the 40 lines of the merged branch count once, not again in the merge commit");
+        commits.Should().ContainSingle(c => c.IsMerge).Which.Sha.Should().StartWith("m3");
+    }
+
+    [Fact]
+    public async Task Sync_RepairsMergeCommitsCollectedBeforeTheyWereRecognised()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var repo = GitHubRepository();
+        var (project, firstJob) = await AddRepositoryAsync(client, $"https://github.com/acme/{repo}");
+        await factory.RunSyncAsync(firstJob);
+        factory.ProviderApi.Respond($"https://api.github.com/repos/acme/{repo}/commits?per_page=100&sha=main", HttpStatusCode.OK, $$$$"""
+            [{"sha":"a1{{{{repo}}}}","parents":[{"sha":"x"},{"sha":"y"}],"commit":{"author":{"name":"Omar","date":"2026-12-01T10:00:00Z"}}}]
+            """);
+
+        var second = (await (await client.PostAsync($"/api/v1/projects/{project}/sync", null)).Content.ReadFromJsonAsync<SyncJobResponse>())!;
+        await factory.RunSyncAsync(second.Id);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var repositoryId = await RepositoryIdAsync(db, firstJob);
+        var commit = await db.Commits.SingleAsync(c => c.RepositoryId == repositoryId && c.Sha == $"a1{repo}");
+        (commit.IsMerge, commit.Additions, commit.Deletions).Should().Be((true, 0, 0));
+    }
+
+    [Fact]
+    public async Task Sync_ReadsTheDateOfGitHubBranchesOnlyWhenTheyMove()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var repo = GitHubRepository();
+        var api = $"https://api.github.com/repos/acme/{repo}";
+        factory.ProviderApi.Respond($"{api}/branches?per_page=100", HttpStatusCode.OK, $$$$"""[{"name":"main","commit":{"sha":"a1{{{{repo}}}}"}},{"name":"old","commit":{"sha":"z9{{{{repo}}}}"}}]""");
+        factory.ProviderApi.Respond($"{api}/commits/z9{repo}", HttpStatusCode.OK, """{"commit":{"committer":{"date":"2026-09-01T10:00:00Z"}}}""");
+        var (project, firstJob) = await AddRepositoryAsync(client, $"https://github.com/acme/{repo}");
+        await factory.RunSyncAsync(firstJob);
+        var second = (await (await client.PostAsync($"/api/v1/projects/{project}/sync", null)).Content.ReadFromJsonAsync<SyncJobResponse>())!;
+        await factory.RunSyncAsync(second.Id);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var repositoryId = await RepositoryIdAsync(db, firstJob);
+        var dates = await db.Branches.Where(b => b.RepositoryId == repositoryId).ToDictionaryAsync(b => b.Name, b => b.LastCommitAt);
+        dates["main"].Should().Be(new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc), "its tip is a collected commit");
+        dates["old"].Should().Be(new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc));
+        factory.ProviderApi.Requests.Count(u => u.AbsolutePath == $"/repos/acme/{repo}/commits/z9{repo}").Should().Be(1, "the branch did not move");
+    }
+
+    [Fact]
     public async Task SecondSync_IsIncrementalAndCreatesNoDuplicates()
     {
         var client = await TestAuth.CreateLoggedInClientAsync(factory);
@@ -71,7 +144,7 @@ public sealed class SyncTests(FlowLensApiFactory factory)
         (await db.PullRequests.CountAsync(p => p.RepositoryId == repositoryId)).Should().Be(1);
         (await db.Branches.CountAsync(b => b.RepositoryId == repositoryId)).Should().Be(2);
         (await db.SyncJobs.IgnoreQueryFilters().SingleAsync(j => j.Id == second.Id)).Status.Should().Be(SyncJobStatus.Succeeded);
-        factory.ProviderApi.Requests.Should().Contain(u => u.AbsoluteUri.Contains($"/repos/acme/{repo}/commits?", StringComparison.Ordinal)
+        factory.ProviderApi.Requests.Should().Contain(u => u.AbsoluteUri.Contains($"/repos/acme/{repo}/issues?", StringComparison.Ordinal)
             && u.Query.Contains("since=", StringComparison.Ordinal));
         factory.ProviderApi.Requests.Count(u => u.AbsolutePath == $"/repos/acme/{repo}/commits/a1{repo}").Should().Be(1, "a known commit costs no second stats call");
     }

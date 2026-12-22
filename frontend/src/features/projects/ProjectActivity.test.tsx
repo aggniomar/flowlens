@@ -21,6 +21,7 @@ const kpis: ActivityMetricsResponse = {
   },
   pullRequests: {
     opened: 10,
+    outcomes: { merged: 7, closed: 1, open: 2 },
     merged: 8,
     closedWithoutMerge: 1,
     openNow: 2,
@@ -56,6 +57,9 @@ it('shows the KPIs of the last 30 days', async () => {
   renderActivity()
 
   expect(await screen.findByRole('group', { name: 'Commits' })).toHaveTextContent('120')
+  const pullRequests = screen.getByRole('group', { name: 'Pull requests' })
+  expect(pullRequests).toHaveTextContent('10')
+  expect(pullRequests).toHaveTextContent('7 fusionnées · 1 fermées · 2 en cours')
   expect(screen.getByRole('group', { name: 'Temps de cycle' })).toHaveTextContent('6 h')
   expect(screen.getByRole('group', { name: 'Avant la 1re revue' })).toHaveTextContent('—')
   expect(screen.getByRole('group', { name: 'Délai de résolution' })).toHaveTextContent('3 j')
@@ -71,7 +75,12 @@ it('asks again for the chosen period', async () => {
 
   await userEvent.click(screen.getByRole('radio', { name: 'Tout' }))
 
-  await waitFor(() => expect(urls).toContain('/api/v1/projects/p1/metrics/activity'))
+  // The whole history: no dates, only the time zone of the heatmap.
+  await waitFor(() =>
+    expect(urls.some((u) => u.startsWith('/api/v1/projects/p1/metrics/activity?timeZone='))).toBe(
+      true,
+    ),
+  )
 })
 
 it('says when the KPIs cannot be loaded', async () => {

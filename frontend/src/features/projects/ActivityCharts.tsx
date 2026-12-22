@@ -76,7 +76,7 @@ export function CommitHeatmap({ cells }: { cells: HeatmapCell[] }) {
   const counts = new Map(cells.map((c) => [`${c.dayOfWeek}-${c.hour}`, c.count]))
   const max = Math.max(1, ...cells.map((c) => c.count))
   return (
-    <ChartCard title="Quand l’équipe commit (heure UTC)">
+    <ChartCard title="Quand l’équipe commit (votre heure locale)">
       <div className="overflow-x-auto">
         <div className="grid min-w-[560px] grid-cols-[2.5rem_repeat(24,minmax(0,1fr))] gap-0.5 text-[10px] text-muted-foreground">
           <span />

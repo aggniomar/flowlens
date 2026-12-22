@@ -33,6 +33,10 @@ namespace FlowLens.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastCommitAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("LastCommitSha")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -73,6 +77,9 @@ namespace FlowLens.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Deletions")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("IsMerge")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("OnDefaultBranch")
                         .HasColumnType("boolean");

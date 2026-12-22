@@ -20,7 +20,9 @@ public abstract class GitProviderBase(IHttpClientFactory httpClientFactory) : IG
 
     public abstract Task<RemoteRepository?> GetRepositoryAsync(RepositoryLocator repository, string? token, CancellationToken cancellationToken = default);
 
-    public abstract IAsyncEnumerable<RemoteCommit> GetCommitsAsync(RepositoryAccess repository, DateTime? since, CancellationToken cancellationToken = default);
+    public abstract IAsyncEnumerable<RemoteCommit> GetCommitsAsync(RepositoryAccess repository, CancellationToken cancellationToken = default);
+
+    public abstract Task<DateTime?> GetCommitDateAsync(RepositoryAccess repository, string sha, CancellationToken cancellationToken = default);
 
     public abstract Task<CommitStats?> GetCommitStatsAsync(RepositoryAccess repository, string sha, CancellationToken cancellationToken = default);
 

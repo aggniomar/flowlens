@@ -15,6 +15,10 @@ public class Commit
 
     public DateTime AuthoredAt { get; set; }
 
+    /// <summary>A merge commit has several parents. It counts as a commit, but its lines are those of the merged branch.</summary>
+    public bool IsMerge { get; set; }
+
+    /// <summary>Lines added; always 0 for a merge commit, whose lines are already counted in the merged commits.</summary>
     public int Additions { get; set; }
 
     public int Deletions { get; set; }

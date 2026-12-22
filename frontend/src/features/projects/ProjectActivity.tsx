@@ -77,9 +77,9 @@ export function ProjectActivity({ projectId }: { projectId: string }) {
 
           <Section title="Pull requests">
             <KpiCard
-              label="Fusionnées"
-              value={String(k.pullRequests.merged)}
-              hint={`${k.pullRequests.opened} ouvertes sur la période`}
+              label="Pull requests"
+              value={String(k.pullRequests.opened)}
+              hint={`${k.pullRequests.outcomes.merged} fusionnées · ${k.pullRequests.outcomes.closed} fermées · ${k.pullRequests.outcomes.open} en cours`}
             />
             <KpiCard label="Ouvertes en ce moment" value={String(k.pullRequests.openNow)} />
             <KpiCard
@@ -133,7 +133,7 @@ export function ProjectActivity({ projectId }: { projectId: string }) {
             <KpiCard
               label="Tickets fermés"
               value={String(k.issues.closed)}
-              hint={`${k.issues.opened} ouverts sur la période`}
+              hint={`${k.issues.opened} créés sur la période`}
             />
             <KpiCard
               label="Délai de résolution"

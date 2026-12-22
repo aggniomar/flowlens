@@ -12,6 +12,7 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.ToTable("branches");
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).UseIdentityByDefaultColumn();
+        builder.Property(e => e.LastCommitSha).HasMaxLength(64);
         builder.Property(e => e.Name).HasMaxLength(255).IsRequired();
 
         // Uniqueness = idempotence: collecting the same item twice updates it instead of adding a copy.
