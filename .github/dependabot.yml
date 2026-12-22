@@ -21,9 +21,7 @@ updates:
     schedule:
       interval: weekly
 
-  # Uncomment in Phase 4 once backend/Dockerfile and frontend/Dockerfile exist
-  # (Dependabot reports an error when the Dockerfile is missing).
-  # - package-ecosystem: docker
-  #   directories: [/backend, /frontend]
-  #   schedule:
-  #     interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
