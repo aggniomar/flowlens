@@ -42,7 +42,31 @@ public sealed partial class AuthService(
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
         };
 
-        var created = await userManager.CreateAsync(user, request.Password);
+        IdentityResult created;
+        try
+        {
+            created = await userManager.CreateAsync(user, request.Password);
+        }
+        catch (DbUpdateException)
+        {
+            // Two registrations with the same e-mail at the same moment: both pass the check above, and the unique
+            // index of the database refuses the second one. Any other database error is not ours to hide.
+            db.ChangeTracker.Clear();
+            if (await userManager.FindByEmailAsync(email) is null)
+            {
+                throw;
+            }
+
+            LogDuplicateRegistration(logger);
+            return Result.Success();
+        }
+
+        if (created.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))
+        {
+            LogDuplicateRegistration(logger);
+            return Result.Success();
+        }
+
         if (!created.Succeeded)
         {
             return new AppError(

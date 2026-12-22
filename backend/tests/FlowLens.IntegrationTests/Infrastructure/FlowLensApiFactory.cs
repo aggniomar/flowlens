@@ -28,6 +28,8 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
 
     public FakeSyncScheduler SyncScheduler { get; } = new();
 
+    public RivalRegistration RivalRegistration { get; } = new();
+
     public HttpClient CreateHttpsClient(bool handleCookies = true) => CreateClient(new WebApplicationFactoryClientOptions
     {
         // The refresh cookie is Secure: it is only stored and sent over https.
@@ -48,7 +50,7 @@ public sealed class FlowLensApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-            services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase(_databaseName));
+            services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase(_databaseName).AddInterceptors(RivalRegistration));
 
             services.RemoveAll<ISyncJobScheduler>();
             services.AddSingleton<ISyncJobScheduler>(SyncScheduler);

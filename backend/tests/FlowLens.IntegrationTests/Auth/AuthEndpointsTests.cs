@@ -40,6 +40,18 @@ public sealed class AuthEndpointsTests(FlowLensApiFactory factory)
     }
 
     [Fact]
+    public async Task Register_WhenAnotherRequestTakesTheEmailAtTheSameMoment_ReturnsTheNeutralAnswer()
+    {
+        var email = TestData.NewEmail();
+        factory.RivalRegistration.For(email);
+
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/register", TestData.Registration(email));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        factory.Emails.SentTo(email).Should().BeEmpty("the request that created the account sends the e-mail");
+    }
+
+    [Fact]
     public async Task Register_WithoutCompany_Returns400WithCompanyError()
     {
         var request = TestData.Registration(TestData.NewEmail()) with { Company = null! };
