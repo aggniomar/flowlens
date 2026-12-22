@@ -25,6 +25,7 @@ using FlowLens.Infrastructure.Sync;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -56,7 +57,19 @@ public static class DependencyInjection
         services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.SectionName));
 
         var dataProtection = services.AddDataProtection().SetApplicationName("FlowLens");
-        if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+        services.AddOptions<KeyRingOptions>()
+            .Bind(configuration.GetSection(KeyRingOptions.SectionName))
+            .Validate(o => o.Secret.Length is 0 or >= 32, "DataProtection:Secret must be at least 32 characters.")
+            .ValidateOnStart();
+        if (configuration["DataProtection:Secret"] is { Length: > 0 })
+        {
+            services.AddOptions<KeyManagementOptions>().Configure<IServiceProvider>((options, provider) =>
+            {
+                options.XmlRepository = new DatabaseKeyRepository(provider.GetRequiredService<IServiceScopeFactory>());
+                options.XmlEncryptor = new KeyRingCipher(provider);
+            });
+        }
+        else if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
         {
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
         }
@@ -87,7 +100,18 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TokenService>();
         services.AddSingleton<EmailTemplateRenderer>();
-        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddOptions<BrevoOptions>()
+            .Bind(configuration.GetSection(BrevoOptions.SectionName))
+            .Validate(o => string.IsNullOrEmpty(o.ApiKey) || o.From.Contains('@', StringComparison.Ordinal), "Brevo:From must be the sender address verified in Brevo.")
+            .ValidateOnStart();
+        if (configuration["Brevo:ApiKey"] is { Length: > 0 })
+        {
+            services.AddHttpClient<IEmailSender, BrevoEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        }
+        else
+        {
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        }
         services.AddScoped<AccountEmails>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileService, ProfileService>();

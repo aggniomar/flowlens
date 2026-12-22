@@ -3,6 +3,7 @@ using FlowLens.Domain.Activity;
 using FlowLens.Domain.Projects;
 using FlowLens.Domain.Repositories;
 using FlowLens.Domain.Users;
+using FlowLens.Infrastructure.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +45,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<Issue> Issues => Set<Issue>();
 
     public DbSet<Branch> Branches => Set<Branch>();
+
+    public DbSet<StoredDataProtectionKey> DataProtectionKeys => Set<StoredDataProtectionKey>();
 
     /// <summary>Read by EF Core on every query, so the filter always uses the user of the current request.</summary>
     private Guid? CurrentUserId => currentUser.UserId;
