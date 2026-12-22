@@ -29,7 +29,7 @@ COPY backend/src/ src/
 RUN dotnet publish src/FlowLens.Api -c Release --no-restore -o /app
 
 # 3. The image that runs: no SDK, no Node, no source code
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=backend /app ./
 COPY --from=frontend /src/dist ./wwwroot
