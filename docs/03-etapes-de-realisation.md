@@ -12,8 +12,8 @@
 | Champ | Valeur |
 |---|---|
 | Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.5 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | Corrections des indicateurs et de l'inscription simultanée, guide `05-indicateurs.md`, branche `fix/stats-accuracy` |
-| Prochaine tâche | Relecture et fusion de `fix/stats-accuracy`, puis mise en ligne (Render + Neon + Brevo), puis 3.1 Métriques DORA |
+| Dernière tâche terminée | Préparation de la mise en ligne (image Docker, clés, e-mails Brevo), branche `feat/deployment` |
+| Prochaine tâche | Fusion de `feat/deployment`, création des comptes Neon, Brevo et Render ([guide](06-deploiement.md)), puis 3.1 Métriques DORA |
 | Blocages | — |
 | Dernière mise à jour | 22/12/2026 |
 
@@ -210,7 +210,7 @@
 - [ ] 🎯 B — Vérifier Secret scanning + Push protection (test : tenter de pousser un faux jeton sur une branche jetable).
 - [ ] 🎯 B — Ajouter le job CodeQL (`csharp`, `javascript-typescript`) dans `security.yml` ; corriger les alertes élevées.
 - [ ] 🎯 B — Créer le projet sur SonarQube Cloud, ajouter le secret `SONAR_TOKEN`, `sonar-project.properties`, jobs Sonar backend (avec couverture) et frontend ; quality gate au vert.
-- [ ] 🎯 B — Écrire les `Dockerfile` backend (multi-étapes, image `aspnet` non-root) et frontend (build Node → Nginx non-root).
+- [x] 🎯 B — Écrire les `Dockerfile` backend (multi-étapes, image `aspnet` non-root) et frontend (build Node → Nginx non-root). *(Une seule image : l'API `aspnet` non-root sert aussi le site, sans Nginx.)*
 - [ ] 🎯 B — Scan Trivy des images (CRITICAL/HIGH bloquants) dans `cd.yml`.
 - [ ] 🎯 B — Ajouter `Security / codeql`, `SonarCloud` aux contrôles obligatoires de `main`.
 - [ ] B — Section « Sécurité » dans le README (outils, comment lire les résultats).
@@ -281,6 +281,10 @@
 | 22/12/2026 | Les commits de fusion comptent comme commits, mais leurs lignes valent 0 : elles sont déjà dans les commits de la branche fusionnée. |
 | 22/12/2026 | Carte « Pull requests » : total créé sur la période, détaillé en fusionnées, fermées et en cours, pour que la somme corresponde au total. |
 | 22/12/2026 | Ordre retenu : corrections, puis mise en ligne, puis DORA, pour découvrir tôt les problèmes d'hébergement. |
+| 22/12/2026 | Hébergement gratuit : Render (conteneur), Neon (PostgreSQL), Brevo (e-mails par API web, car Render gratuit bloque SMTP). GitHub Pages écarté : fichiers statiques seulement. |
+| 22/12/2026 | Une seule image pour le site et l'API : même adresse, exigée par le cookie `SameSite=Strict`, et un seul service à héberger. |
+| 22/12/2026 | Clés Data Protection en base, chiffrées (AES-256-GCM) avec `DataProtection__Secret` gardé hors de la base : le disque de Render est effacé à chaque redémarrage, et une base volée ne suffit pas à lire les jetons. |
+| 22/12/2026 | Migrations appliquées au démarrage du conteneur (`Database__MigrateOnStart`) : un seul serveur, donc pas de concurrence. |
 
 ---
 
@@ -325,3 +329,17 @@
 **Vérifications** : 118 tests unitaires, 76 d'intégration (8 nouveaux), 43 frontend ; format, lint et build verts. Sur une base PostgreSQL temporaire reproduisant l'ancien état de notre dépôt : 39 → 45 commits, 52 086 → 28 751 lignes ajoutées (identique à Git) ; 24 inscriptions simultanées sur 8 e-mails → 8 comptes, aucune erreur. La collecte des PR et des branches en réel n'a pas pu finir (quota GitHub sans jeton) : couverte par les tests seulement.
 
 **Prochaines étapes** : appliquer la migration en local, resynchroniser et relire, fusionner, puis préparer la mise en ligne.
+
+### 2026-12-22 16:00 — Préparation de la mise en ligne
+
+**Ce qui a été fait** (branche `feat/deployment`)
+- PR #21 (corrections des indicateurs) fusionnée, contrôles verts sur `main`.
+- `Dockerfile` en 3 étapes et `.dockerignore` ; l'API sert le site et renvoie `index.html` pour les pages React.
+- `DatabaseKeyRepository`, `KeyRingCipher`, migration `AddDataProtectionKeys` ; démarrage refusé en production sans emplacement pour les clés.
+- `BrevoEmailSender`, utilisé dès que `Brevo__ApiKey` est défini ; Mailpit reste utilisé en local.
+- En-têtes du proxy (`ReverseProxy__Enabled`), adresse publique lue dans `RENDER_EXTERNAL_URL`.
+- Guide `docs/06-deploiement.md`.
+
+**Vérifications** : 122 tests unitaires (4 nouveaux), 76 d'intégration. Image testée avec PostgreSQL 16 : site, API, 404 des routes inconnues, inscription, connexion ; un lien de confirmation créé avant un redémarrage fonctionne dans un nouveau conteneur ; utilisateur non-root, environ 90 Mo de mémoire. Non testé : Render, Neon et Brevo réels.
+
+**Prochaines étapes** : fusionner, suivre le guide, vérifier le site en ligne, puis 3.1 Métriques DORA.

@@ -31,6 +31,7 @@ docs/        cahier des charges, dossier technique, étapes de réalisation
 - [Étapes de réalisation (suivi d'avancement)](docs/03-etapes-de-realisation.md)
 - [Guide de l'assistant IA local](docs/04-guide-llm-local.md)
 - [Guide des indicateurs](docs/05-indicateurs.md)
+- [Guide de mise en ligne](docs/06-deploiement.md)
 
 ## Démarrage local
 
