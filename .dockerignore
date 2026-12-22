@@ -1,0 +1,13 @@
+# Only what the build needs; never secrets, local settings or build output.
+*
+!.editorconfig
+!backend/Directory.Build.props
+!backend/src/
+!frontend/
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.env
+**/.env.*
+**/appsettings.*.local.json

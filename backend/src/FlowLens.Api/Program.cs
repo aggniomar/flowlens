@@ -11,6 +11,8 @@ using FlowLens.Infrastructure.Persistence;
 using FluentValidation;
 using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -30,6 +32,21 @@ try
         .ReadFrom.Services(services)
         .Enrich.FromLogContext()
         .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture));
+
+    // Render gives the public address of the service: links in e-mails use it unless App__FrontendUrl is set.
+    if (builder.Configuration["RENDER_EXTERNAL_URL"] is { Length: > 0 } publicUrl
+        && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("App__FrontendUrl")))
+    {
+        builder.Configuration["App:FrontendUrl"] = publicUrl;
+    }
+
+    // Without a permanent place for them, the keys would be lost at each restart, and every saved token with them.
+    if (builder.Environment.IsProduction()
+        && string.IsNullOrEmpty(builder.Configuration["DataProtection:Secret"])
+        && string.IsNullOrEmpty(builder.Configuration["DataProtection:KeysPath"]))
+    {
+        throw new InvalidOperationException("Set DataProtection__Secret (32 characters or more) or DataProtection__KeysPath.");
+    }
 
     ValidatorOptions.Global.LanguageManager.Culture = new CultureInfo("fr");
 
@@ -88,7 +105,31 @@ try
         .AllowAnyMethod()
         .AllowCredentials()));
 
+    // Behind a hosting proxy, the visitor's address and "https" arrive in headers. Only turned on where the app
+    // cannot be reached without the proxy: otherwise a visitor could forge them.
+    var behindProxy = builder.Configuration.GetValue("ReverseProxy:Enabled", false);
+    if (behindProxy)
+    {
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+    }
+
     var app = builder.Build();
+
+    if (app.Configuration.GetValue("Database:MigrateOnStart", false))
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    }
+
+    if (behindProxy)
+    {
+        app.UseForwardedHeaders();
+    }
 
     app.UseExceptionHandler();
     app.UseStatusCodePages();
@@ -107,6 +148,14 @@ try
     }
 
     app.UseHttpsRedirection();
+
+    // In the Docker image the built site is in wwwroot; in development Vite serves it and this is skipped.
+    var servesSite = File.Exists(Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html"));
+    if (servesSite)
+    {
+        app.UseStaticFiles();
+    }
+
     app.UseCors(FrontendCorsPolicy);
     app.UseRateLimiter();
     app.UseAuthentication();
@@ -114,8 +163,14 @@ try
 
     app.MapHealthChecks("/health");
     app.MapControllers();
+    if (servesSite)
+    {
+        // Any other address is a page of the site (React Router shows it), except unknown API routes.
+        app.MapFallback("/api/{**path}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound));
+        app.MapFallbackToFile("index.html");
+    }
 
-    app.Run();
+    await app.RunAsync();
 }
 catch (Exception ex) when (ex is not HostAbortedException)
 {
