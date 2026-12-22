@@ -12,10 +12,10 @@
 | Champ | Valeur |
 |---|---|
 | Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.5 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | 2.5 KPI d'activité (`MetricsService`, `/metrics/activity` et `/metrics/timeseries`, tableau de bord Activité), branche `feat/2-5-kpi` |
-| Prochaine tâche | Relecture et test manuel de 2.5, puis 2.6 Préparation de la séance 2 |
+| Dernière tâche terminée | Corrections des indicateurs et de l'inscription simultanée, guide `05-indicateurs.md`, branche `fix/stats-accuracy` |
+| Prochaine tâche | Relecture et fusion de `fix/stats-accuracy`, puis mise en ligne (Render + Neon + Brevo), puis 3.1 Métriques DORA |
 | Blocages | — |
-| Dernière mise à jour | 16/12/2026 |
+| Dernière mise à jour | 22/12/2026 |
 
 ## Vue d'ensemble
 
@@ -277,6 +277,10 @@
 | 16/12/2026 | Tableau de bord chargé à la demande (`React.lazy`) pour ne pas alourdir le reste du site avec Recharts. |
 | 16/12/2026 | Nouvelles tentatives Polly (3, exponentielles) ajoutées aussi au client de collecte `git-provider` : elles ne couvraient que la détection du lien. |
 | 16/12/2026 | Dates des phases retirées de ce fichier (planning non suivi tel quel) ; l'assistant IA local devient l'étape 0.0. |
+| 22/12/2026 | La liste des commits est relue en entier à chaque synchronisation (une requête pour 100 commits) : un filtre par date manque les commits écrits avant la dernière synchronisation mais fusionnés après. |
+| 22/12/2026 | Les commits de fusion comptent comme commits, mais leurs lignes valent 0 : elles sont déjà dans les commits de la branche fusionnée. |
+| 22/12/2026 | Carte « Pull requests » : total créé sur la période, détaillé en fusionnées, fermées et en cours, pour que la somme corresponde au total. |
+| 22/12/2026 | Ordre retenu : corrections, puis mise en ligne, puis DORA, pour découvrir tôt les problèmes d'hébergement. |
 
 ---
 
@@ -306,3 +310,18 @@
 - Sur accord : intercepter l'erreur d'unicité dans `AuthService.RegisterAsync` et renvoyer la réponse neutre, avec un test de deux inscriptions simultanées.
 - 2.6 Préparation de la séance 2 : répétition de la démonstration sur un vrai dépôt, tag `v0.2.0`.
 - Restes : `PUT /credentials`, page « Mes jetons d'accès », onglets PR/MR, CI/CD, Tickets du tableau de bord ; réglages GitHub de la Phase 0 ; répétition de la démo et tag `v0.1.0` de la Phase 1.
+
+### 2026-12-22 15:28 — Corrections des indicateurs et guide
+
+**Ce qui a été fait** (branche `fix/stats-accuracy`)
+- Commits manquants : liste complète relue à chaque synchronisation (GitHub et GitLab).
+- Lignes comptées deux fois : commits de fusion reconnus (`Commit.IsMerge`), lignes à 0 ; les lignes déjà en base sont corrigées à la synchronisation suivante.
+- Carte « Pull requests » : total et détail cohérents ; « tickets ouverts » devient « tickets créés ».
+- Branches GitHub : date du dernier commit lue seulement quand la branche a bougé (`Branch.LastCommitSha`) ; le nombre de branches inactives n'est plus toujours 0.
+- Carte jour × heure dans le fuseau du navigateur (paramètre `timeZone`).
+- Inscriptions simultanées avec le même e-mail : réponse neutre au lieu d'une erreur 500.
+- Migration `AddMergeCommitsAndBranchTips`, nouveau guide `docs/05-indicateurs.md`.
+
+**Vérifications** : 118 tests unitaires, 76 d'intégration (8 nouveaux), 43 frontend ; format, lint et build verts. Sur une base PostgreSQL temporaire reproduisant l'ancien état de notre dépôt : 39 → 45 commits, 52 086 → 28 751 lignes ajoutées (identique à Git) ; 24 inscriptions simultanées sur 8 e-mails → 8 comptes, aucune erreur. La collecte des PR et des branches en réel n'a pas pu finir (quota GitHub sans jeton) : couverte par les tests seulement.
+
+**Prochaines étapes** : appliquer la migration en local, resynchroniser et relire, fusionner, puis préparer la mise en ligne.
