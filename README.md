@@ -22,6 +22,8 @@ frontend/    application React (Vite)
 docs/        cahier des charges, dossier technique, étapes de réalisation
 .clinerules/ règles pour l'assistant IA local (Cline)
 .github/     workflows CI/CD et sécurité
+memory-bank/ contexte du projet, à lire en premier pour reprendre le travail
+Dockerfile   image unique (site + API)
 ```
 
 ## Documentation
