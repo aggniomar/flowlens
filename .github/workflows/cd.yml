@@ -1,0 +1,90 @@
+name: CD
+
+# Puts main online, only after the CI has passed on it. Can also be started by hand (Actions > CD > Run workflow).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never stopped halfway.
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+env:
+  COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  image:
+    # "push" matters: a pull request from a fork whose branch is also named main must never be deployed.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+      - name: Build the image
+        run: >-
+          docker build --build-arg COMMIT="$COMMIT"
+          --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY"
+          -t "$IMAGE:$COMMIT" -t "$IMAGE:main" .
+      - name: Start it with an empty database and check that it answers
+        run: |
+          docker network create smoke
+          docker run -d --name db --network smoke -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=flowlens postgres:16-alpine
+          for _ in $(seq 30); do docker exec db pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+          docker run -d --name app --network smoke -p 127.0.0.1:10000:10000 \
+            -e ConnectionStrings__Default="Host=db;Database=flowlens;Username=postgres;Password=smoke" \
+            -e DataProtection__Secret="$(openssl rand -hex 32)" \
+            -e Jwt__SigningKey="$(openssl rand -hex 48)" "$IMAGE:$COMMIT"
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:10000/health && break; sleep 1; done
+          test "$(curl -sf http://127.0.0.1:10000/version.txt)" = "$COMMIT" || { docker logs app; exit 1; }
+          curl -sf http://127.0.0.1:10000/health || { docker logs app; exit 1; }
+      - name: Publish it
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$COMMIT"
+          docker push "$IMAGE:main"
+
+  deploy:
+    needs: image
+    # Skipped until the Azure site exists and its name is saved in the repository's variables.
+    if: vars.AZURE_WEBAPP_NAME != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.AZURE_WEBAPP_URL }}
+    steps:
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          images: ${{ env.IMAGE }}:${{ env.COMMIT }}
+      # Azure keeps the old container until the new one is ready, so a site that answers is not enough:
+      # it must be this commit that answers.
+      - name: Wait until this version is online
+        env:
+          URL: ${{ vars.AZURE_WEBAPP_URL }}
+        run: |
+          for _ in $(seq 40); do
+            if [ "$(curl -s -m 10 "$URL/version.txt")" = "$COMMIT" ] && curl -sf -m 10 "$URL/health"; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::Version $COMMIT is not online. Read the container logs in Azure (Log stream)."
+          exit 1

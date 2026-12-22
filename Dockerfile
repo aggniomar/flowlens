@@ -9,6 +9,9 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
 RUN npm run build
+# /version.txt tells which commit is online.
+ARG COMMIT=local
+RUN echo "$COMMIT" > dist/version.txt
 
 # 2. Build the API. The project files come first: packages are downloaded again only when they change.
 # Same folders as in the repository: .editorconfig exempts the generated migrations from the strict rules by path.

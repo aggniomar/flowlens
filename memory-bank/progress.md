@@ -1,5 +1,6 @@
 # Avancement (une ligne par case terminée, la plus récente en haut)
 
+- 22/12 — Azure remplace Render et Neon : `cd.yml` (image GHCR, App Service), guide réécrit.
 - 22/12 — Préparation de la mise en ligne : image Docker unique, clés chiffrées en base, e-mails Brevo, guide `docs/06-deploiement.md`. 122 tests unitaires, 76 tests d'intégration.
 - 22/12 — Corrections : commits manquants, lignes comptées deux fois, carte « Pull requests », branches inactives GitHub, fuseau de la carte jour × heure, inscriptions simultanées ; guide `docs/05-indicateurs.md`. 118 tests unitaires, 76 tests d'intégration, 43 tests frontend.
 - 16/12 — 2.5 KPI d'activité : formules (`ActivityFormulas`), `MetricsService`, `GET /projects/{id}/metrics/activity` et `/metrics/timeseries`, tableau de bord Activité (période, cartes, graphiques Recharts, carte jour × heure). 118 tests unitaires, 68 tests d'intégration, 43 tests frontend.

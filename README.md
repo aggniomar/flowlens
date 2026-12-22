@@ -11,7 +11,7 @@ FlowLens est une application web d'analyse de dépôts Git. L'utilisateur crée 
 | Backend | .NET 10, ASP.NET Core Web API, C#, EF Core + Npgsql, Identity + JWT, Hangfire, Serilog |
 | Frontend | React + TypeScript + Vite, Tailwind CSS, shadcn/ui, TanStack Query, Recharts |
 | Base de données | PostgreSQL 16 |
-| CI/CD | GitHub Actions, images GHCR, déploiement SSH |
+| CI/CD | GitHub Actions, images GHCR, déploiement sur Azure App Service |
 | DevSecOps | Dependabot, Gitleaks, CodeQL, SonarQube Cloud, Trivy |
 
 ## Structure du dépôt
