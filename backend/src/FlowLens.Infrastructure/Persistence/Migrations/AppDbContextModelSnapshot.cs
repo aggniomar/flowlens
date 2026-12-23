@@ -84,6 +84,9 @@ namespace FlowLens.Infrastructure.Persistence.Migrations
                     b.Property<bool>("OnDefaultBranch")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("ParentShas")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("RepositoryId")
                         .HasColumnType("uuid");
 

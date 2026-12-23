@@ -23,5 +23,11 @@ public class Commit
 
     public int Deletions { get; set; }
 
+    /// <summary>
+    /// Shas of the parents, comma-separated: they link each deployment to the commits it contains (DORA lead time).
+    /// Empty = the first commit of the repository; null = collected before parents were stored, filled by the next sync.
+    /// </summary>
+    public string? ParentShas { get; set; }
+
     public bool OnDefaultBranch { get; set; }
 }

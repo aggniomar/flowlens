@@ -101,6 +101,59 @@ public sealed class SyncTests(FlowLensApiFactory factory)
     }
 
     [Fact]
+    public async Task Sync_StoresTheParentsOfGitHubCommits()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var repo = GitHubRepository();
+        RespondWithAMergedBranch(repo);
+        var (_, jobId) = await AddRepositoryAsync(client, $"https://github.com/acme/{repo}");
+
+        await factory.RunSyncAsync(jobId);
+
+        (await ParentsAsync(jobId)).Should().BeEquivalentTo(new Dictionary<string, string?>
+        {
+            [$"m3{repo}"] = "b2,c3",
+            [$"c3{repo}"] = "a1",
+            [$"b2{repo}"] = "a1",
+            [$"a1{repo}"] = "",
+        });
+    }
+
+    [Fact]
+    public async Task Sync_StoresTheParentsOfGitLabCommits()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var (path, token, _) = GitLabRepository("""
+            [{"id":"c3","parent_ids":["c1","c2"],"author_name":"Omar","authored_date":"2026-12-02T09:00:00Z"},
+             {"id":"c2","parent_ids":["c1"],"author_name":"Omar","authored_date":"2026-12-01T09:00:00Z"},
+             {"id":"c1","parent_ids":[],"author_name":"Omar","authored_date":"2026-11-30T09:00:00Z"}]
+            """);
+        var (_, jobId) = await AddRepositoryAsync(client, $"https://gitlab.com/{path}", token);
+
+        await factory.RunSyncAsync(jobId);
+
+        (await ParentsAsync(jobId)).Should().BeEquivalentTo(new Dictionary<string, string?> { ["c3"] = "c1,c2", ["c2"] = "c1", ["c1"] = "" });
+    }
+
+    [Fact]
+    public async Task Sync_FillsTheParentsOfCommitsCollectedBefore()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var repo = GitHubRepository();
+        var (project, firstJob) = await AddRepositoryAsync(client, $"https://github.com/acme/{repo}");
+        await factory.RunSyncAsync(firstJob);
+        (await ParentsAsync(firstJob)).Values.Should().OnlyContain(p => p == null, "the first answer gave no parents");
+        RespondWithAMergedBranch(repo);
+
+        var second = (await (await client.PostAsync($"/api/v1/projects/{project}/sync", null)).Content.ReadFromJsonAsync<SyncJobResponse>())!;
+        await factory.RunSyncAsync(second.Id);
+
+        var parents = await ParentsAsync(firstJob);
+        (parents[$"a1{repo}"], parents[$"b2{repo}"]).Should().Be(("", "a1"));
+        factory.ProviderApi.Requests.Count(u => u.AbsolutePath == $"/repos/acme/{repo}/commits/a1{repo}").Should().Be(1, "its lines are already known");
+    }
+
+    [Fact]
     public async Task Sync_ReadsTheDateOfGitHubBranchesOnlyWhenTheyMove()
     {
         var client = await TestAuth.CreateLoggedInClientAsync(factory);
@@ -340,7 +393,7 @@ public sealed class SyncTests(FlowLensApiFactory factory)
     }
 
     /// <summary>A private GitLab project readable with its own token.</summary>
-    private (string Path, string Token, string ProjectApi) GitLabRepository()
+    private (string Path, string Token, string ProjectApi) GitLabRepository(string? commits = null)
     {
         var path = $"team/app-{Guid.NewGuid():N}";
         var token = $"glpat-{Guid.NewGuid():N}";
@@ -351,7 +404,7 @@ public sealed class SyncTests(FlowLensApiFactory factory)
 
         Json("https://gitlab.com/api/v4/user", """{"username":"omar"}""");
         Json(projectApi, $$"""{"id":{{id}},"path_with_namespace":"{{path}}","web_url":"https://gitlab.com/{{path}}","visibility":"private","default_branch":"main"}""");
-        Json($"{api}/repository/commits?with_stats=true&per_page=100&ref_name=main*", """
+        Json($"{api}/repository/commits?with_stats=true&per_page=100&ref_name=main*", commits ?? """
             [{"id":"c1","author_name":"Omar","author_email":"omar@example.com","authored_date":"2026-12-01T09:00:00+01:00","stats":{"additions":7,"deletions":3}}]
             """);
         Json($"{api}/merge_requests?state=all&scope=all&order_by=updated_at&sort=desc&per_page=100*", """
@@ -381,6 +434,23 @@ public sealed class SyncTests(FlowLensApiFactory factory)
     {
         var response = await client.PostAsJsonAsync("/api/v1/projects", new CreateProjectRequest($"Projet {Guid.NewGuid():N}", null));
         return (await response.Content.ReadFromJsonAsync<ProjectResponse>())!.Id;
+    }
+
+    /// <summary>a1 is the first commit, b2 and c3 follow it on two branches, m3 merges them.</summary>
+    private void RespondWithAMergedBranch(string repo) =>
+        factory.ProviderApi.Respond($"https://api.github.com/repos/acme/{repo}/commits?per_page=100&sha=main", HttpStatusCode.OK, $$$$"""
+            [{"sha":"m3{{{{repo}}}}","parents":[{"sha":"b2"},{"sha":"c3"}],"commit":{"author":{"name":"Omar","date":"2026-12-20T10:00:00Z"}}},
+             {"sha":"c3{{{{repo}}}}","parents":[{"sha":"a1"}],"commit":{"author":{"name":"Omar","date":"2026-12-01T11:00:00Z"}}},
+             {"sha":"b2{{{{repo}}}}","parents":[{"sha":"a1"}],"commit":{"author":{"name":"Yassir","date":"2026-12-02T10:00:00+01:00"}}},
+             {"sha":"a1{{{{repo}}}}","parents":[],"commit":{"author":{"name":"Omar","date":"2026-12-01T10:00:00Z"}}}]
+            """);
+
+    private async Task<Dictionary<string, string?>> ParentsAsync(Guid jobId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var repositoryId = await RepositoryIdAsync(db, jobId);
+        return await db.Commits.Where(c => c.RepositoryId == repositoryId).ToDictionaryAsync(c => c.Sha, c => c.ParentShas);
     }
 
     private static Task<Guid> RepositoryIdAsync(AppDbContext db, Guid jobId) =>

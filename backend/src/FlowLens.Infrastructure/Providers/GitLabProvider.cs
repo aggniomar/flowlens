@@ -57,7 +57,9 @@ public sealed class GitLabProvider(IHttpClientFactory httpClientFactory) : GitPr
                 AuthorLogin: null,
                 GetText(item, "author_name"),
                 GetDate(item, "authored_date") ?? GetDate(item, "created_at") ?? DateTime.UnixEpoch,
-                IsMerge: Get(item, "parent_ids") is { ValueKind: System.Text.Json.JsonValueKind.Array } parents && parents.GetArrayLength() > 1,
+                Parents: Get(item, "parent_ids") is { ValueKind: System.Text.Json.JsonValueKind.Array } parents
+                    ? parents.EnumerateArray().Select(p => p.GetString() ?? string.Empty).ToList()
+                    : null,
                 GetInt(item, "stats", "additions"),
                 GetInt(item, "stats", "deletions"));
         }

@@ -54,7 +54,9 @@ public sealed class GitHubProvider(IHttpClientFactory httpClientFactory, IOption
                 GetText(item, "author", "login"),
                 GetText(item, "commit", "author", "name"),
                 GetDate(item, "commit", "author", "date") ?? DateTime.UnixEpoch,
-                IsMerge: Get(item, "parents") is { ValueKind: System.Text.Json.JsonValueKind.Array } parents && parents.GetArrayLength() > 1,
+                Parents: Get(item, "parents") is { ValueKind: System.Text.Json.JsonValueKind.Array } parents
+                    ? parents.EnumerateArray().Select(p => GetText(p, "sha") ?? string.Empty).ToList()
+                    : null,
                 Additions: null,
                 Deletions: null);
         }
