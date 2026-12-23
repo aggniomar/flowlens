@@ -405,3 +405,13 @@
 **Constat** : notre dépôt a 2 déploiements `production` sur GitHub. Le premier est passé de `success` à `inactive` après la réussite du second : `inactive` doit donc compter comme une réussite.
 
 **Prochaines étapes** : validation, plan détaillé, puis code. Après l'étape, l'utilisateur demandera un PDF qui explique chaque métrique et son code.
+
+### 2026-12-23 02:10 — 3.1 Métriques DORA : plan
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- Conception validée par l'utilisateur et enregistrée (commit `8c35a4d`).
+- Plan en 7 tâches, `docs/08-plan-dora.md`, à valider. Aucun code écrit.
+
+**Constat** : les indicateurs de la page ne se rechargent pas seuls à la fin d'une analyse ; corrigé dans la tâche 5 du plan.
+
+**Prochaine étape** : validation du plan, puis tâches 1 à 7.

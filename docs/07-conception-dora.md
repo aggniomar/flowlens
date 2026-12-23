@@ -1,6 +1,6 @@
 # FlowLens — Conception de l'étape 3.1 : métriques DORA
 
-> Statut : **à valider** (23/12/2026). Ce document dit *quoi* construire et *pourquoi*. Aucun code n'est encore écrit.
+> Statut : **validé** par l'utilisateur le 23/12/2026. Ce document dit *quoi* construire et *pourquoi* ; le plan est dans [`08-plan-dora.md`](08-plan-dora.md).
 > Références : cahier des charges, sections 10.3 à 10.5 ; dossier technique, section 8.
 
 ## 1. But
@@ -19,7 +19,7 @@ Section « Performance DORA » au-dessus de « Activité ». Le sélecteur de p�
 
 ```text
 ┌ Fréquence de déploiement ┐  ┌ Délai de livraison ──────┐  ┌ Taux d'échec ────────────┐
-│ DIRECT                   │  │ DIRECT                   │  │ DIRECT                   │
+│ DIRECT                   │  │ DIRECT                   │  │ INSUFFISANT              │
 │ 1,4 / semaine            │  │ 6 h                      │  │ Données insuffisantes    │
 │ High                 (i) │  │ Elite                (i) │  │ 2 / 5 déploiements   (i) │
 └──────────────────────────┘  └──────────────────────────┘  └──────────────────────────┘
