@@ -38,11 +38,11 @@
 | Fournisseurs MVP | GitHub, GitLab, Bitbucket Cloud, GitLab auto-hébergé, GitHub Enterprise Server. Bonus : Azure DevOps, Bitbucket Data Center, Gitea/Forgejo. |
 | Détection | Le fournisseur et la visibilité (public/privé) sont déduits du lien ; un jeton n'est demandé que pour un dépôt privé. |
 | Backend | .NET 10 LTS, ASP.NET Core Web API, C#, EF Core 10, ASP.NET Core Identity, Hangfire. |
-| Frontend | React 18 + TypeScript + Vite, TanStack Query, React Router, Tailwind + shadcn/ui, Recharts. |
+| Frontend | React 19 + TypeScript + Vite, TanStack Query, React Router, Tailwind + shadcn/ui, Recharts. |
 | Base de données | PostgreSQL 16. |
 | Collecte | `RepositoryLinkDetector` + adaptateurs `IGitProvider` (GitHub/GHES, GitLab cloud/auto-hébergé, Bitbucket). Webhooks = déclencheurs ; resynchronisation horaire sans webhook, nocturne pour tous, et manuelle. |
 | Accès aux dépôts privés | Jeton collé par l'utilisateur, chiffré, réutilisé pour le même hébergeur ; OAuth en bonus. |
-| CI/CD | GitHub Actions : `ci.yml`, `security.yml`, `cd.yml`. Images dans GHCR. Déploiement SSH sans Docker Compose. |
+| CI/CD | GitHub Actions : `ci.yml`, `security.yml`, `cd.yml`. Une image dans GHCR, déployée sur Azure App Service, sans Docker Compose. |
 | DevSecOps (MVP, 26/12) | Dependabot, Gitleaks, CodeQL, SonarQube Cloud, Trivy. |
 | Échéances | 16/12 (comptes + CI), 19/12 (projets, détection du lien, GitHub + GitLab, KPI), 26/12 (DORA, webhooks, Bitbucket, auto-hébergé, DevSecOps, CD). |
 
@@ -90,19 +90,17 @@ flowchart LR
         B[Navigateur]
     end
     subgraph Serveur
-        N[Nginx<br/>HTTPS, fichiers React]
-        API[API ASP.NET Core<br/>REST + Webhooks]
+        API[API ASP.NET Core<br/>REST, webhooks, fichiers React]
         W[Workers Hangfire<br/>synchronisation]
-        DB[(PostgreSQL)]
+        DB[(PostgreSQL Neon)]
     end
     subgraph Externes
         GH[API GitHub / GHES]
         GL[API GitLab cloud ou auto-hébergé]
         BB[API Bitbucket Cloud]
-        SMTP[Serveur SMTP]
+        SMTP[E-mails<br/>Brevo en ligne, Mailpit en local]
     end
-    B -->|HTTPS| N
-    N -->|/api| API
+    B -->|HTTPS| API
     API --> DB
     W --> DB
     API -->|file de travaux| W
@@ -112,9 +110,9 @@ flowchart LR
     API --> GH
     API --> GL
     API --> BB
-    GH -->|webhooks| N
-    GL -->|webhooks| N
-    BB -->|webhooks| N
+    GH -->|webhooks| API
+    GL -->|webhooks| API
+    BB -->|webhooks| API
     API --> SMTP
 ```
 
@@ -227,7 +225,7 @@ flowlens/
 │   ├── tests/
 │   │   ├── FlowLens.UnitTests/
 │   │   └── FlowLens.IntegrationTests/
-│   └── Dockerfile
+│   └── scripts/                # secrets locaux de développement
 ├── frontend/
 │   ├── src/
 │   │   ├── api/                # client HTTP + hooks TanStack Query
@@ -235,15 +233,11 @@ flowlens/
 │   │   ├── features/           # auth, repositories, metrics, company
 │   │   ├── pages/
 │   │   └── routes.tsx
-│   ├── Dockerfile
-│   └── nginx.conf
-├── deploy/
-│   ├── deploy.sh               # remplace docker compose : pull + run des conteneurs
-│   └── nginx-site.conf         # reverse proxy + TLS côté serveur
+│   └── package.json
 ├── docs/                       # copie des documents du projet
 ├── .clinerules                 # règles pour l'assistant IA local (Cline)
-├── .gitleaks.toml
-├── sonar-project.properties
+├── memory-bank/                # contexte à lire pour reprendre le travail
+├── Dockerfile                  # une seule image : API + site
 └── README.md
 ```
 
@@ -898,153 +892,48 @@ Vocabulaire : **workflow** (le fichier), **on** (le déclencheur), **job** (un g
 flowchart LR
     A[Push ou Pull Request] --> B[Job backend<br/>restore, build, tests, couverture]
     A --> C[Job frontend<br/>npm ci, lint, tests, build]
-    A --> S[Job sécurité<br/>Gitleaks, CodeQL, SonarQube Cloud]
+    A --> S[Job sécurité<br/>Gitleaks ; CodeQL et SonarQube Cloud prévus]
     B --> D{Branche main ?}
     C --> D
     S --> D
     D -- Non --> X[Fin : statut affiché sur la PR]
-    D -- Oui --> E[Build des images Docker]
-    E --> T[Scan Trivy des images]
+    D -- Oui --> E[Build de l'image Docker]
+    E --> T[Essai de l'image avec une base vide]
     T --> E2[Push vers GHCR]
-    E2 --> F[Déploiement staging via SSH]
-    F --> G{Tag v* publié ?}
-    G -- Oui --> H[Approbation manuelle]
-    H --> I[Déploiement production]
-    G -- Non --> Y[Fin]
+    E2 --> F[Déploiement sur Azure App Service]
+    F --> V[Vérification de /version.txt et /health]
 ```
 
-### 12.3 `ci.yml` (squelette)
+### 12.3 `ci.yml`
 
-```yaml
-name: CI
-on:
-  push:
-    branches: [main]
-  pull_request:
+Fichier : [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Lancé à chaque pull request et à chaque arrivée sur `main`.
 
-jobs:
-  backend:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
-      - run: dotnet restore
-      - run: dotnet build --no-restore -c Release
-      - run: dotnet format --verify-no-changes --no-restore
-      - run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage" --logger trx
-        env:
-          ConnectionStrings__Default: Host=localhost;Database=flowlens_test;Username=postgres;Password=postgres
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: backend-test-results
-          path: backend/**/TestResults/**
+| Job | Ce qu'il fait |
+|---|---|
+| `commit-messages` | Contrôle les messages de commit. |
+| `backend` | `dotnet restore`, `build`, `format --verify-no-changes`, `test` avec couverture. |
+| `frontend` | `npm ci`, `lint` (oxlint), `format:check` (Prettier), `test` (Vitest), `build`. |
 
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run test -- --run
-      - run: npm run build
-```
+### 12.4 `cd.yml`
 
-### 12.4 `cd.yml` (squelette, activé à réception des serveurs)
+Fichier : [`.github/workflows/cd.yml`](../.github/workflows/cd.yml). Lancé après un CI vert sur `main`, ou à la main.
 
-```yaml
-name: CD
-on:
-  push:
-    branches: [main]
-    tags: ["v*"]
+1. Construire l'image et la démarrer avec une base PostgreSQL vide : elle doit répondre.
+2. La publier sur GHCR, avec le numéro du commit comme étiquette.
+3. La déployer sur Azure App Service (environnement GitHub `production`).
+4. Attendre que `/version.txt` affiche ce commit et que `/health` réponde. Sinon, le déploiement est en échec.
 
-permissions:
-  contents: read
-  packages: write
-
-jobs:
-  images:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        service: [backend, frontend]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: ${{ matrix.service }}
-          load: true
-          tags: ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ github.sha }}
-      - uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ github.sha }}
-          severity: CRITICAL,HIGH
-          exit-code: "1"
-          ignore-unfixed: true
-      - run: docker push ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ github.sha }}
-
-  deploy-staging:
-    needs: images
-    runs-on: ubuntu-latest
-    environment: staging
-    steps:
-      - uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.STAGING_HOST }}
-          username: ${{ secrets.STAGING_USER }}
-          key: ${{ secrets.STAGING_SSH_KEY }}
-          script: /opt/flowlens/deploy.sh ${{ github.sha }}
-
-  deploy-production:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: deploy-staging
-    runs-on: ubuntu-latest
-    environment: production   # approbation manuelle configurée sur l'environnement
-    steps:
-      - uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.PROD_HOST }}
-          username: ${{ secrets.PROD_USER }}
-          key: ${{ secrets.PROD_SSH_KEY }}
-          script: /opt/flowlens/deploy.sh ${{ github.sha }}
-```
-
-Les versions des actions (`@v4`, `@0.28.0`…) sont à vérifier au moment de l'écriture ; Dependabot les mettra à jour ensuite.
+Reste à ajouter : le scan Trivy de l'image avant sa publication (étape 4.1).
 
 ### 12.5 Protection de la branche `main`
 
-*Settings → Branches → Add rule* (ou *Rulesets*) : pull request obligatoire, 1 approbation, contrôles obligatoires `CI / backend`, `CI / frontend`, `Security / gitleaks`, `Security / codeql`, `SonarCloud`, historique linéaire, interdiction du push forcé.
+Règle active dans *Settings → Rules → Rulesets* : pull request obligatoire, contrôles obligatoires `backend`, `frontend`, `gitleaks` et `commit-messages`, suppression et push forcé interdits. Aucune approbation n'est exigée. À ajouter avec l'étape 4.1 : `codeql` et SonarQube Cloud.
 
 ## 13. DevSecOps
 
 Objectif : socle actif pour la séance du **26/12/2026**.
+
+> État au 23/12/2026 : Dependabot et Gitleaks sont en place. CodeQL, SonarQube Cloud et Trivy restent à ajouter (étape 4.1).
 
 ```mermaid
 flowchart LR
@@ -1065,14 +954,14 @@ flowchart LR
 |---|---|---|
 | Dependabot | `.github/dependabot.yml` | Écosystèmes `nuget` (backend), `npm` (frontend), `github-actions`, `docker` ; fréquence hebdomadaire. Activer *Dependabot alerts* dans *Settings → Code security*. |
 | Secret scanning | Paramètre du dépôt | *Settings → Code security* : *Secret scanning* + *Push protection*. |
-| Gitleaks | `security.yml` + `.gitleaks.toml` | Action `gitleaks/gitleaks-action@v2` sur chaque push (historique complet avec `fetch-depth: 0`). |
+| Gitleaks | `security.yml` | Action `gitleaks/gitleaks-action` sur chaque push (historique complet avec `fetch-depth: 0`). |
 | CodeQL | `security.yml` | `github/codeql-action/init@v3` avec `languages: csharp, javascript-typescript`, puis `autobuild` (ou build manuel) et `analyze`. Résultats dans l'onglet *Security*. |
 | SonarQube Cloud | `security.yml` + `sonar-project.properties` | Créer l'organisation sur sonarcloud.io avec le compte GitHub, importer le dépôt, ajouter le secret `SONAR_TOKEN`. Backend : `dotnet-sonarscanner begin/end` autour du build + tests (couverture OpenCover). Frontend : action `SonarSource/sonarqube-scan-action`. |
 | Trivy | `cd.yml` | Scan de chaque image avant le push ; échec si CRITICAL/HIGH corrigeables. Option : `trivy fs` dans `security.yml` pour scanner les dépendances. |
 
 **[HYP]** Le dépôt du projet est public : CodeQL et SonarQube Cloud sont alors gratuits. S'il doit rester privé, remplacer CodeQL par Semgrep (gratuit) et utiliser l'offre gratuite de SonarQube Cloud dans ses limites.
 
-`security.yml` (squelette) :
+`security.yml` prévu (aujourd'hui, seul le job `gitleaks` existe) :
 
 ```yaml
 name: Security
@@ -1140,114 +1029,57 @@ jobs:
 ## 14. Déploiement
 
 ```mermaid
-flowchart TB
-    subgraph GitHub
-        R[Dépôt du projet] --> GA[GitHub Actions]
-        GA --> REG[(GHCR<br/>images Docker)]
-    end
-    subgraph Serveur fourni par l'encadrant
-        NG[Nginx + certificat TLS]
-        C1[Conteneur flowlens-api]
-        C2[Conteneur flowlens-web]
-        PG[(PostgreSQL<br/>service système ou conteneur)]
-    end
-    GA -->|SSH : docker pull + docker run| C1
-    GA -->|SSH : docker pull + docker run| C2
-    REG -.-> C1
-    REG -.-> C2
-    NG --> C2
-    NG --> C1
-    C1 --> PG
+flowchart LR
+    R[Fusion sur main] --> CI[CI vert]
+    CI --> CD[CD : image essayée]
+    CD --> REG[(GHCR<br/>image Docker)]
+    REG --> AZ[Azure App Service<br/>API + site]
+    AZ --> PG[(Neon<br/>PostgreSQL)]
+    AZ --> BR[Brevo<br/>e-mails]
 ```
 
-L'encadrant a indiqué que Docker Compose n'est pas nécessaire. Le script `deploy/deploy.sh`, appelé par le pipeline via SSH, joue le même rôle :
+- **Une seule image** : l'API sert aussi le site React. Les deux ont la même adresse, exigée par le cookie de session (`SameSite=Strict`).
+- **HTTPS** : fourni par Azure. Le conteneur écoute sur le port 10000, sans droits root.
+- **Migrations** : appliquées au démarrage (`Database__MigrateOnStart`).
+- Pas de Docker Compose (consigne de l'encadrant), ni de serveur à administrer.
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-TAG="$1"
-REG="ghcr.io/<owner>/flowlens"
-
-docker network inspect flowlens >/dev/null 2>&1 || docker network create flowlens
-
-docker pull "$REG/backend:$TAG"
-docker pull "$REG/frontend:$TAG"
-
-docker rm -f flowlens-api flowlens-web 2>/dev/null || true
-
-docker run -d --name flowlens-api --network flowlens --restart unless-stopped \
-  --env-file /opt/flowlens/api.env -p 127.0.0.1:8080:8080 \
-  -v /opt/flowlens/keys:/app/keys \
-  "$REG/backend:$TAG"
-
-docker run -d --name flowlens-web --network flowlens --restart unless-stopped \
-  -p 127.0.0.1:3000:80 "$REG/frontend:$TAG"
-
-curl -fsS --retry 10 --retry-delay 3 http://127.0.0.1:8080/health
-```
-
-Nginx (sur le serveur) termine le HTTPS (certificat Let's Encrypt via certbot), sert `/` vers `flowlens-web` et `/api` vers `flowlens-api`. Les migrations EF Core sont appliquées au démarrage de l'API (`Database.MigrateAsync()`) **[HYP]** ou par un bundle de migration exécuté par `deploy.sh`.
-
-Variante sans Docker : `dotnet publish -c Release -r linux-x64 --self-contained` → copie par `scp` → service `systemd` ; `npm run build` → copie du dossier `dist/` dans `/var/www/flowlens`.
+Guide pas à pas, réglages et dépannage : [`06-deploiement.md`](06-deploiement.md).
 
 ## 15. Configuration et variables d'environnement
 
 | Variable | Exemple | Rôle |
 |---|---|---|
-| `ConnectionStrings__Default` | `Host=localhost;Database=flowlens;Username=flowlens;Password=***` | Base PostgreSQL |
+| `ConnectionStrings__Default` | `Host=localhost;Database=flowlens;Username=postgres;Password=***` | Base PostgreSQL |
+| `Jwt__SigningKey` | longue valeur aléatoire | Signature des JWT |
 | `Jwt__Issuer`, `Jwt__Audience` | `flowlens` | Émetteur / audience JWT |
-| `Jwt__SigningKey` | 64 caractères aléatoires | Signature des JWT |
-| `Jwt__AccessTokenMinutes` | `15` | Durée de l'access token |
-| `Jwt__RefreshTokenDays` | `7` | Durée du refresh token |
-| `App__PublicBaseUrl` | `https://flowlens.exemple.ma` | URL publique (liens e-mail, webhooks) |
-| `Providers__GitHubPublicToken` | `github_pat_***` | Jeton technique de la plateforme pour lire les dépôts publics GitHub (5 000 req/h) |
-| `Detection__ProbeTimeoutSeconds` | `5` | Délai maximal de sondage d'une instance auto-hébergée |
-| `Sync__HourlyCron` | `0 * * * *` | Resynchronisation des projets sans webhook |
-| `App__FrontendUrl` | `https://flowlens.exemple.ma` | CORS + liens de confirmation |
-| `Smtp__Host`, `Smtp__Port`, `Smtp__User`, `Smtp__Password`, `Smtp__From` | `localhost`, `1025` (Mailpit) | Envoi d'e-mails |
-| `DataProtection__KeysPath` | `/app/keys` | Clés de chiffrement des jetons (volume persistant) |
-| `Sync__NightlyCron` | `0 3 * * *` | Resynchronisation nocturne |
-| `Sync__InitialHistoryMonths` | `12` | Limite de la première collecte |
+| `Jwt__AccessTokenMinutes`, `Jwt__RefreshTokenDays` | `15`, `7` | Durée des deux jetons |
+| `App__FrontendUrl` | `http://localhost:5173` | Adresse du site dans les liens des e-mails |
+| `Cors__AllowedOrigins__0` | `http://localhost:5173` | Site autorisé à appeler l'API (développement) |
+| `Smtp__Host`, `Smtp__Port`, `Smtp__Security`, `Smtp__User`, `Smtp__Password`, `Smtp__From` | `localhost`, `1025` (Mailpit) | E-mails par SMTP |
+| `Brevo__ApiKey`, `Brevo__From` | clé, adresse vérifiée | E-mails par l'API Brevo, utilisée si la clé existe |
+| `DataProtection__Secret` | longue valeur aléatoire | Chiffre les clés gardées en base ; ne plus la changer ensuite |
+| `GitHub__PlatformToken` | jeton en lecture seule | Lire les dépôts publics (5 000 requêtes par heure) |
+| `Detection__ProbeTimeoutSeconds` | `5` | Délai maximal de la détection d'un lien |
+| `BackgroundJobs__Enabled`, `BackgroundJobs__WorkerCount` | `true`, `4` | Tâches de fond (analyses) |
+| `Dora__…` | voir `appsettings.json` | Seuils des niveaux DORA |
+| `Database__MigrateOnStart`, `ReverseProxy__Enabled` | `true` dans l'image | Migrations au démarrage ; en-têtes du proxy Azure |
 
-En local : `dotnet user-secrets` (jamais de secret dans `appsettings.json`). En CI : *GitHub Secrets*. Sur le serveur : fichier `/opt/flowlens/api.env` lisible uniquement par root.
+En local : `dotnet user-secrets` (jamais de secret dans `appsettings.json`). En CI : *GitHub Secrets*. En ligne : *Environment variables* d'Azure App Service.
 
 ## 16. Mise en route locale
 
-Prérequis : .NET SDK 10, Node.js 22, PostgreSQL 16, Git, Mailpit (binaire unique), ngrok (pour les webhooks).
-
-```bash
-# 1. Base de données
-createdb flowlens
-
-# 2. Backend
-cd backend
-dotnet user-secrets --project src/FlowLens.Api set "Jwt:SigningKey" "$(openssl rand -hex 32)"
-dotnet user-secrets --project src/FlowLens.Api set "ConnectionStrings:Default" "Host=localhost;Database=flowlens;Username=postgres;Password=postgres"
-dotnet ef database update --project src/FlowLens.Infrastructure --startup-project src/FlowLens.Api
-dotnet run --project src/FlowLens.Api          # http://localhost:5080, docs sur /scalar
-
-# 3. E-mails de test
-mailpit                                          # interface sur http://localhost:8025
-
-# 4. Frontend
-cd ../frontend
-npm install
-npm run dev                                      # http://localhost:5173
-
-# 5. Webhooks (optionnel)
-ngrok http 5080
-```
+Les commandes sont dans le [README](../README.md#démarrage-local), seul endroit où elles sont tenues à jour. Pour les webhooks (étape 3.2), ajouter un tunnel : `ngrok http 5062`.
 
 ## 17. Conventions de travail
 
 | Sujet | Convention |
 |---|---|
-| Branches | `main` protégée ; `feature/<sujet>`, `fix/<sujet>`, `ci/<sujet>`, `docs/<sujet>`. |
+| Branches | `main` protégée ; `feat/<sujet>`, `fix/<sujet>`, `chore/<sujet>`, `docs/<sujet>`. |
 | Commits | Conventional Commits : `feat(auth): confirmation par e-mail`. |
 | Pull requests | Petites (< 400 lignes si possible), modèle de PR, 1 revue du coéquipier, CI + sécurité au vert. |
 | Versions | SemVer ; tag `v0.1.0` à la séance 1, `v0.2.0` à la séance 2, `v1.0.0` à la séance 3 ; release GitHub à chaque tag. |
 | Code C# | `dotnet format`, nullable activé, `TreatWarningsAsErrors` sur les projets principaux. |
-| Code TS | ESLint + Prettier, `strict: true`. |
+| Code TS | oxlint + Prettier, `strict: true`. |
 | Suivi | Cocher `03-etapes-de-realisation.md` à chaque tâche terminée (lien vers la PR). |
 | Auto-mesure | Un projet « FlowLens » avec le lien de notre propre dépôt est créé dans l'application dès que l'analyse fonctionne. |
 

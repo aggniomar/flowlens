@@ -97,7 +97,7 @@ La colonne `PROCESSOR` indique par exemple `35%/65% CPU/GPU`. Plus la part GPU e
 
 ## 4. Installer VS Code et Cline
 
-1. Installer **VS Code** (code.visualstudio.com) et les extensions **C# Dev Kit**, **ESLint**, **Prettier**.
+1. Installer **VS Code** (code.visualstudio.com) et les extensions **C# Dev Kit**, **Oxc** (oxlint), **Prettier**.
 2. Dans l'onglet Extensions, chercher **Cline** (éditeur : *Cline Bot Inc.*), installer.
 3. Ouvrir Cline (icône dans la barre latérale) → ⚙️ **Settings** → **API Configuration** :
 

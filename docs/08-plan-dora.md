@@ -1,6 +1,6 @@
 # FlowLens — Plan de réalisation de l'étape 3.1 : métriques DORA
 
-> Statut : **validé** par l'utilisateur le 23/12/2026. La conception ([`07-conception-dora.md`](07-conception-dora.md)) dit *quoi* construire ; ce plan dit *dans quel ordre* et *dans quels fichiers*.
+> Statut : **terminé** le 23/12/2026, fusionné ([PR 30](https://github.com/aggniomar/flowlens/pull/30)). La conception ([`07-conception-dora.md`](07-conception-dora.md)) dit *quoi* construire ; ce plan dit *dans quel ordre* et *dans quels fichiers*.
 > Une case cochée = tâche terminée et testée.
 
 **Méthode** : pour chaque tâche, écrire d'abord les tests, les voir échouer, écrire le code, les voir passer, puis faire le commit.
@@ -115,7 +115,7 @@
 | Aucun pipeline | « Aucun pipeline CI détecté » |
 | Aucun échec | « Aucun échec sur la période » |
 
-- [ ] Tests, qui doivent d'abord échouer :
+- [x] Tests, qui doivent d'abord échouer :
   - `Dora_WithProductionDeployments_IsDirect` : 5 déploiements dont 1 en échec, valeurs exactes des 5 métriques.
   - `Dora_CountsReplacedDeploymentsAsSuccesses` : états `inactive`.
   - `Dora_FallsBackToReleases` (pré-versions ignorées), `Dora_FallsBackToDeliveryPipelines` (branche par défaut seulement) → `PROXY`.
@@ -127,8 +127,8 @@
   - `Dora_IsFreshAfterASync` : nouveau déploiement et `LastSyncedAt` changé → nouveau résultat ; sans changement → résultat du cache.
   - `Dora_OfAnotherUsersProject_IsNotFound`, **même quand le résultat est déjà en cache**.
   - `Dora_WithFromAfterTo_Returns400`.
-- [ ] Écrire le code, puis tous les tests du backend et `dotnet format --verify-no-changes`.
-- [ ] Commit : `feat: expose the DORA metrics of a project`
+- [x] Écrire le code, puis tous les tests du backend et `dotnet format --verify-no-changes`.
+- [x] Commit : `feat: expose the DORA metrics of a project`
 
 ## Tâche 5 — Les cartes de la page du projet
 
