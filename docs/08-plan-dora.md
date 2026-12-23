@@ -35,13 +35,13 @@
 
 **Produit** : `Commit.ParentShas` ; `RemoteCommit(string Sha, string? AuthorLogin, string? AuthorName, DateTime AuthoredAt, IReadOnlyList<string> Parents, int? Additions, int? Deletions)`, où `IsMerge` devient une propriété calculée : `Parents.Count > 1`.
 
-- [ ] Tests, qui doivent d'abord échouer :
+- [x] Tests, qui doivent d'abord échouer :
   - `Sync_StoresTheParentsOfGitHubCommits` : fusion → `"b2,c3"`, commit normal → `"a1"`, premier commit → `""`.
   - `Sync_StoresTheParentsOfGitLabCommits` : même vérification avec `parent_ids`.
   - `Sync_FillsTheParentsOfCommitsCollectedBefore` : un commit en base avec `ParentShas = null` est complété à la synchronisation suivante, sans nouvel appel pour ses lignes.
-- [ ] Écrire le code et créer la migration (`dotnet ef migrations add AddCommitParents`). Elle ne doit contenir qu'un `AddColumn` nullable.
-- [ ] Tous les tests passent, y compris ceux des commits de fusion, inchangés.
-- [ ] Commit : `feat: store the parents of each commit`
+- [x] Écrire le code et créer la migration (`dotnet ef migrations add AddCommitParents`). Elle ne doit contenir qu'un `AddColumn` nullable.
+- [x] Tous les tests passent, y compris ceux des commits de fusion, inchangés.
+- [x] Commit : `feat: store the parents of each commit`
 
 ## Tâche 2 — Retrouver les commits d'un déploiement
 
@@ -53,7 +53,7 @@
 
 **Algorithme** : trier les déploiements par date et garder un ensemble « déjà vus ». Pour chacun, parcourir les parents depuis son sha avec une pile (pas de récursion : un long historique la ferait déborder). Le premier déploiement dont le sha est connu sert de départ et ne compte pas. Un sha inconnu est ignoré.
 
-- [ ] Tests, qui doivent d'abord échouer :
+- [x] Tests, qui doivent d'abord échouer :
   - `BranchWrittenBeforeADeploymentButMergedAfter_BelongsToTheNextOne` : l'exemple lundi/mardi/mercredi → 48 h.
   - `FirstDeployment_IsOnlyTheStartingPoint` : un seul déploiement → aucun délai.
   - `UnknownFirstSha_DoesNotCountTheWholePast` : premier sha inconnu, deuxième connu → aucun délai.
@@ -63,8 +63,8 @@
   - `DeploymentsBeforeThePeriod_AreWalkedButNotCounted`.
   - `CommitDatedAfterItsDeployment_CountsAsZero` : horloge décalée, jamais de délai négatif.
   - `LongHistory_DoesNotOverflow` : 50 000 commits à la suite.
-- [ ] Écrire le code, tests verts.
-- [ ] Commit : `feat: find the commits contained in each deployment`
+- [x] Écrire le code, tests verts.
+- [x] Commit : `feat: find the commits contained in each deployment`
 
 ## Tâche 3 — Les formules et les niveaux
 
@@ -84,7 +84,7 @@
 | `failedDeploymentRecoveryTime` | `hours` | 3 |
 | `deploymentReworkRate` | `percent` | 5 |
 
-- [ ] Tests, qui doivent d'abord échouer :
+- [x] Tests, qui doivent d'abord échouer :
   - Environnement : `production`, `Prod`, `production/web`, `prod-eu` oui ; `staging`, `product-demo`, `preprod`, vide non.
   - État : `success`, `inactive` → réussi ; `failure`, `failed`, `error` → échec ; `in_progress`, `queued`, `canceled`, `null` → ignoré.
   - Fréquence : 2 en 14 jours → 1 ; période de 2 heures → comptée comme un jour.
@@ -92,8 +92,8 @@
   - Reprise : « Revert … », `hotfix/login`, `fix!: …`, `fix(api)!: …` oui ; `fix: …` non.
   - Niveaux, à chaque limite : fréquence 7,1 / 7 / 1 / 0,9 / 7÷30 / 0,2 ; délai 23,9 / 24 / 168 / 169 / 720 / 721 ; échecs 5 / 5,1 / 10 / 10,1 / 15 / 15,1 ; rétablissement 0,9 / 1 / 23,9 / 24 / 168 / 169.
   - Minimums : 0 événement → `UNAVAILABLE` et motif ; 2 sur 3 → `INSUFFICIENT_DATA`, valeur vide ; 3 sur 3 → valeur ; idem 4 et 5.
-- [ ] Écrire le code, tests verts.
-- [ ] Commit : `feat: add the DORA formulas and performance levels`
+- [x] Écrire le code, tests verts.
+- [x] Commit : `feat: add the DORA formulas and performance levels`
 
 ## Tâche 4 — Le service, le cache et la route
 

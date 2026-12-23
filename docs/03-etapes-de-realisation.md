@@ -415,3 +415,13 @@
 **Constat** : les indicateurs de la page ne se rechargent pas seuls à la fin d'une analyse ; corrigé dans la tâche 5 du plan.
 
 **Prochaine étape** : validation du plan, puis tâches 1 à 7.
+
+### 2026-12-23 13:29 — 3.1 Métriques DORA : tâches 1 à 4 (backend)
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- Parents des commits enregistrés (migration `AddCommitParents`), commits de chaque déploiement retrouvés (`CommitHistory`), formules et niveaux (`DoraFormulas`, `DoraLevels`).
+- `DoraMetricsService` et `GET /projects/{id}/metrics/dora` : choix de la source, motifs, cache de 5 minutes.
+
+**Vérifications** : 198 tests unitaires et 97 d'intégration, format vert. Migration pas encore appliquée à une vraie base PostgreSQL.
+
+**Prochaines étapes** : relecture et commit de la tâche 4 par l'utilisateur, puis cartes du site (tâches 5 et 6), vérification et documentation (tâche 7).

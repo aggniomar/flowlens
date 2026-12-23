@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FlowLens.Api.Controllers;
 
-/// <summary>Activity KPIs of a project (EF-38) for a period (EF-39): <c>?from=…&amp;to=…</c>, both optional.
+/// <summary>Activity KPIs (EF-38) and DORA metrics (EF-37) of a project for a period (EF-39): <c>?from=…&amp;to=…</c>, both optional.
 /// <c>timeZone</c> (IANA name) sets the hours of the commit heatmap.</summary>
 [Route("api/v1/projects/{projectId:guid}/metrics")]
 [Authorize]
-public sealed class MetricsController(IMetricsService metrics) : ApiControllerBase
+public sealed class MetricsController(IMetricsService metrics, IDoraMetricsService dora) : ApiControllerBase
 {
     [HttpGet("activity")]
     [ProducesResponseType<ActivityMetricsResponse>(StatusCodes.Status200OK)]
@@ -29,6 +29,17 @@ public sealed class MetricsController(IMetricsService metrics) : ApiControllerBa
     public async Task<IActionResult> Timeseries(Guid projectId, [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken cancellationToken)
     {
         var result = await metrics.GetTimeseriesAsync(projectId, Utc(from), Utc(to), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : ProblemFrom(result.Error!);
+    }
+
+    /// <summary>The five DORA metrics, each with its level and how reliable it is.</summary>
+    [HttpGet("dora")]
+    [ProducesResponseType<DoraMetricsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Dora(Guid projectId, [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken cancellationToken)
+    {
+        var result = await dora.GetAsync(projectId, Utc(from), Utc(to), cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : ProblemFrom(result.Error!);
     }
 
