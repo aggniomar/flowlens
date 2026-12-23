@@ -104,4 +104,49 @@ git rev-list --count origin/main
 
 ## 9. Métriques DORA
 
-Elles arrivent avec l'étape 3.1. Leurs définitions sont dans le [cahier des charges](01-cahier-des-charges.md), section 10.3.
+Les raisons de chaque choix sont dans la [conception](07-conception-dora.md).
+
+### D'où viennent les chiffres
+
+```text
+GET /metrics/dora → DoraMetricsService → source ? → formules → niveau et badge → DoraCard
+```
+
+| Rôle | Fichier |
+|---|---|
+| Lire la base, choisir la source, cache de 5 minutes | `backend/src/FlowLens.Infrastructure/Metrics/DoraMetricsService.cs` |
+| Retrouver les commits d'un déploiement | `backend/src/FlowLens.Application/Metrics/CommitHistory.cs` |
+| Formules et minimums | `backend/src/FlowLens.Application/Metrics/DoraFormulas.cs` |
+| Niveaux (seuils modifiables dans `appsettings.json`, section `Dora`) | `backend/src/FlowLens.Application/Metrics/DoraLevels.cs` |
+| Textes, badges et cartes | `frontend/src/features/projects/doraMetrics.ts`, `DoraCard.tsx`, `ProjectDora.tsx` |
+
+### La source
+
+La première qui existe dans tout l'historique : déploiements réussis en production, puis releases, puis pipelines réussis nommés « deploy » ou « release ». Un déploiement `inactive` sur GitHub est un succès remplacé par une version plus récente : il compte.
+
+### Le badge
+
+| Badge | Sens |
+|---|---|
+| DIRECT | calculé sur de vrais déploiements |
+| PROXY | estimation à partir d'autre chose (releases, pipelines, pull requests) |
+| INSUFFISANT | des données existent, mais moins que le minimum |
+| INDISPONIBLE | rien à mesurer ; la carte affiche « N/A » et le motif, jamais 0 |
+
+### Les 5 métriques
+
+| Carte | DIRECT | PROXY | Minimum | Fonction |
+|---|---|---|---|---|
+| Fréquence de déploiement | déploiements réussis ÷ semaines | releases ou pipelines ÷ semaines | 1 | `PerWeek` |
+| Délai de livraison | médiane (déploiement − écriture du commit) | médiane (fusion − premier commit) des PR | 3 commits ou PR | `CommitHistory.LeadTimes` |
+| Taux d'échec | échecs ÷ déploiements terminés | échecs ÷ pipelines terminés | 5 | `Succeeded`, `FailureRate` |
+| Temps de rétablissement | médiane (succès suivant − premier échec) | idem sur les pipelines | 3 incidents | `RecoveryHours` |
+| Taux de reprise | — | PR « revert », « hotfix » ou « fix! » ÷ PR fusionnées | 5 | `IsRework` |
+
+- La fréquence n'est pas divisée par le temps d'avant le premier commit. En dessous d'un déploiement par semaine, la carte l'affiche par mois.
+- Le premier déploiement sert de point de départ au délai de livraison : sinon, tout le passé du projet y entrerait.
+- Si la carte affiche « Relancez une analyse », les parents des commits ne sont pas encore enregistrés : cliquer sur « Resynchroniser ».
+
+### Exemple : pourquoi suivre l'historique Git
+
+Le commit A est écrit lundi sur une branche. Un déploiement a lieu mardi, puis la branche est fusionnée et déployée mercredi. Par les dates, A serait dans le déploiement de mardi (1 jour, faux). En remontant les parents depuis la version de mercredi, A est dans le déploiement de mercredi : 2 jours.

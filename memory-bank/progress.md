@@ -1,5 +1,6 @@
 # Avancement (une ligne par case terminée, la plus récente en haut)
 
+- 23/12 — 3.1 Métriques DORA : parents des commits, `CommitHistory`, `DoraFormulas`, `DoraMetricsService`, `GET /projects/{id}/metrics/dora`, 5 cartes sur la page du projet, 2 valeurs dans « Mes projets ». 198 tests unitaires, 97 tests d'intégration, 61 tests frontend.
 - 23/12 — FlowLens en ligne : App Service (Austria East), base Neon, e-mails Brevo, CD vert de bout en bout, notre dépôt analysé en ligne.
 - 22/12 — PR 23 fusionnée ; premier CD réussi, image publique sur GHCR (déploiement Azure en attente des services).
 - 22/12 — Azure remplace Render et Neon : `cd.yml` (image GHCR, App Service), guide réécrit.

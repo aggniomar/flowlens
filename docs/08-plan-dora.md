@@ -152,17 +152,17 @@ Infobulle : `Popover` de `@base-ui/react`, déjà installé ; il s'ouvre au clic
 
 **Modifier** : `ProjectCard.tsx`, `ProjectsPage.test.tsx`.
 
-- [ ] Tests, qui doivent d'abord échouer : une carte analysée affiche la fréquence et le délai sur 30 jours ; « N/A » si non calculable ; un projet jamais analysé ne fait aucune demande ; une erreur DORA laisse la carte utilisable.
-- [ ] Écrire le code, tests verts.
-- [ ] Commit : `feat: show deployment frequency and lead time on project cards`
+- [x] Tests, qui doivent d'abord échouer : une carte analysée affiche la fréquence et le délai sur 30 jours ; « N/A » si non calculable ; un projet jamais analysé ne fait aucune demande ; une erreur DORA laisse la carte utilisable.
+- [x] Écrire le code, tests verts.
+- [x] Commit : `feat: show deployment frequency and lead time on project cards`
 
 ## Tâche 7 — Vérifier et documenter
 
-- [ ] Appliquer la migration sur une base PostgreSQL et lancer le site en local ; regarder la page avec des données réelles ou semées, sur grand écran et sur mobile.
-- [ ] Recompter à la main les chiffres de notre dépôt (`git log` et l'API de GitHub) et comparer.
-- [ ] Relire tout le changement avant de le proposer.
-- [ ] Mettre à jour `05-indicateurs.md` (section 9 : chaque métrique, sa formule, son fichier), `02-projet-detaille.md` (section 8), `03-etapes-de-realisation.md` (cases et journal), `memory-bank/activeContext.md`.
-- [ ] Commit : `docs: document the DORA metrics`
+- [x] Appliquer la migration sur une base PostgreSQL et lancer le site en local ; regarder la page avec des données réelles ou semées, sur grand écran et sur mobile.
+- [x] Recompter à la main les chiffres de notre dépôt (`git log` et l'API de GitHub) et comparer.
+- [x] Relire tout le changement avant de le proposer.
+- [x] Mettre à jour `05-indicateurs.md` (section 9 : chaque métrique, sa formule, son fichier), `02-projet-detaille.md` (section 8), `03-etapes-de-realisation.md` (cases et journal), `memory-bank/activeContext.md`.
+- [x] Commit : `docs: document the DORA metrics`
 
 ## Commandes Git de l'étape
 

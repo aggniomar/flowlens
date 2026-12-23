@@ -5,8 +5,8 @@
 **État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). CD vérifié ; inscription, e-mail et analyse de notre dépôt testés par l'utilisateur.
 
 **À faire, dans l'ordre**
-1. Si ce n'est pas fait : commit et PR de la branche `docs/azure-online` (documentation seulement).
-2. 3.1 Métriques DORA, sur une nouvelle branche partant de `main` à jour (formules : `docs/01-cahier-des-charges.md`, sections 10.3 à 10.5).
+1. 3.1 Métriques DORA : terminée sur `feat/3-1-dora`. Commits des tâches 6 (`feat: show deployment frequency and lead time on project cards`) et 7 (`docs: document the DORA metrics`) à faire par l'utilisateur, puis push. Ouvrir et fusionner la PR, puis « Resynchroniser » une fois par projet en ligne.
+2. PDF demandé par l'utilisateur : chaque métrique DORA et son code, avec des exemples simples.
 3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags `v0.2.0` et `v1.0.0`.
 
 **Échéance** : démonstration finale le 26/12/2026.
@@ -18,7 +18,7 @@
 - Les e-mails arrivent dans les indésirables (expéditeur Gmail) : confirmer le compte de démonstration à l'avance.
 - Temps de calcul gratuit de Neon et crédit Azure.
 
-**Base locale** : appliquer la migration `AddDataProtectionKeys` si ce n'est pas fait (`dotnet ef database update`, voir le README).
+**Base locale** : appliquer les migrations `AddDataProtectionKeys` et `AddCommitParents` si ce n'est pas fait (`dotnet ef database update`, voir le README).
 
 **PR Dependabot** : ne pas fusionner 24 et 25 (images .NET 11, alors que l'application est en .NET 10), 20 (Identity 11) ni 27 (FluentAssertions 8, licence payante pour un usage commercial). Laisser 18, 19 et 26 pour après la démonstration.
 
@@ -35,6 +35,7 @@
 - 2.5 : `Application/Metrics` (contrats `ActivityMetricsResponse`, `TimeseriesResponse`, `IMetricsService`, `MetricsErrors.InvalidPeriod`, formules pures `ActivityFormulas` : médiane, bus factor, part du plus actif, taille S/M/L/XL, semaine = lundi UTC). `Infrastructure/Metrics/MetricsService` : projet et dépôt trouvés via les filtres par utilisateur, puis lecture des tables d'activité par `RepositoryId` seulement ; calcul en mémoire.
 - Règles de calcul : dates UTC ; période [from, to[ (to absent = maintenant, from absent = tout) ; médianes arrondies à 1 décimale, null sans données ; auteur = login, sinon nom du commit ; PR fusionnées comptées sur `MergedAt` ; « ouvertes en ce moment » et branches/bugs ouverts sans filtre de période ; branche inactive = pas de commit depuis 30 j ; CI : succès / (succès + échecs).
 - API : `GET /api/v1/projects/{id}/metrics/activity?from&to` et `/metrics/timeseries?from&to` (un point par semaine, semaines vides comprises) ; 400 `invalid-period`, 404 projet d'un autre.
-- Frontend : `ProjectActivity` (chargé à la demande sous `ProjectPage` quand `lastSyncAt` existe), `PeriodPicker` (7/30/90 j, tout, personnalisée), `KpiCard`, `ActivityCharts` (Recharts + carte jour × heure en CSS), `metricsApi` (`periodQuery`, `formatHours`).
+- 3.1 DORA : `DoraMetricsService` (source, cache par dépôt + `LastSyncedAt` + période arrondie à 5 min), `CommitHistory` (`Commit.ParentShas`), `DoraFormulas`, `DoraLevels` (section `Dora`) ; `GET /metrics/dora`. Conception : `docs/07-conception-dora.md`.
+- Frontend : `ProjectDashboard` (chargé à la demande sous `ProjectPage` quand `lastSyncAt` existe) porte la période de `ProjectDora` et `ProjectActivity`, `PeriodPicker` (7/30/90 j, tout, personnalisée), `KpiCard`, `ActivityCharts` (Recharts + carte jour × heure en CSS), `metricsApi` (`periodQuery`, `formatHours`).
 - Cline (LLM local) : chaque commande lancée par Cline repart de la racine du dépôt (le `cd` est perdu) et `&&` n'existe pas dans PowerShell 5.1 → lui donner des commandes en une ligne avec chemins complets (`dotnet build D:\PFA_5th\flowlens\backend\FlowLens.sln`).
 - Astuce : si l'API tourne pendant un build, utiliser `--artifacts-path` (ou `UseArtifactsOutput`/`ArtifactsPath` pour `dotnet ef` et `dotnet run`).
