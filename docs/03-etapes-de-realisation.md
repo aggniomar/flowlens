@@ -395,3 +395,13 @@
 - Consommation du plan gratuit de Neon et coût réel dans Azure.
 
 **Prochaine étape** : 3.1 Métriques DORA, sur une nouvelle branche.
+
+### 2026-12-23 02:02 — 3.1 Métriques DORA : conception
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- Document de conception `docs/07-conception-dora.md`, à valider par l'utilisateur. Aucun code écrit.
+- Choix de l'utilisateur : relier les commits aux déploiements par l'historique Git (parents des commits), pas par les dates.
+
+**Constat** : notre dépôt a 2 déploiements `production` sur GitHub. Le premier est passé de `success` à `inactive` après la réussite du second : `inactive` doit donc compter comme une réussite.
+
+**Prochaines étapes** : validation, plan détaillé, puis code. Après l'étape, l'utilisateur demandera un PDF qui explique chaque métrique et son code.
