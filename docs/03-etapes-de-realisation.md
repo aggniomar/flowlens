@@ -12,10 +12,10 @@
 | Champ | Valeur |
 |---|---|
 | Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.5 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | Déploiement automatique (`cd.yml`) fusionné (PR #23), premier CD réussi, image publique sur GHCR |
-| Prochaine tâche | Création des services Azure et Brevo ([guide](06-deploiement.md), sections 2 puis 4 à 11), puis 3.1 Métriques DORA |
+| Dernière tâche terminée | Mise en ligne : [site](https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net) sur Azure, base Neon, e-mails Brevo, CD vert de bout en bout |
+| Prochaine tâche | 3.1 Métriques DORA |
 | Blocages | — |
-| Dernière mise à jour | 22/12/2026 |
+| Dernière mise à jour | 23/12/2026 |
 
 ## Vue d'ensemble
 
@@ -25,7 +25,7 @@
 | 1. Comptes (inscription, e-mail, connexion) | 🎯 Séance 1 | 90 % |
 | 2. Projets, détection du lien, GitHub et GitLab, KPI | 🎯 Séance 2 | 85 % |
 | 3. DORA, webhooks, Bitbucket, auto-hébergé | — | 0 % |
-| 4. DevSecOps, CD, finitions, documentation | 🎯 Séance 3 | 15 % |
+| 4. DevSecOps, CD, finitions, documentation | 🎯 Séance 3 | 25 % |
 | 5. Objectifs bonus | — | 0 % |
 
 ---
@@ -160,7 +160,7 @@
 
 ### 2.6 Préparation de la séance 2
 - [ ] 🎯 A+B — Démonstration : créer un projet avec un lien GitHub public (aucun jeton demandé), puis un projet avec un lien GitLab privé (jeton demandé), analyse, KPI affichés.
-- [ ] 🎯 A+B — Créer le projet « FlowLens » avec le lien de notre propre dépôt (auto-mesure).
+- [x] 🎯 A+B — Créer le projet « FlowLens » avec le lien de notre propre dépôt (auto-mesure). *(Fait en ligne le 23/12.)*
 - [ ] 🎯 A+B — Tag `v0.2.0` + release. Mettre à jour « Où en sommes-nous ? ». ✅ *Fin de la Phase 2.*
 
 ---
@@ -217,7 +217,7 @@
 - [ ] ⭐ B — OWASP ZAP baseline après déploiement staging, SBOM CycloneDX, signature Cosign.
 
 ### 4.2 Livraison continue
-> 22/12 : `cd.yml` est écrit ; la partie image → essai → GHCR fonctionne, le déploiement vers Azure reste à tester et Trivy à ajouter. Azure App Service remplace les serveurs, donc `deploy.sh`, Nginx et les secrets SSH ne sont plus nécessaires.
+> 22/12 : `cd.yml` est écrit ; la partie image → essai → GHCR fonctionne, le déploiement vers Azure fonctionne depuis le 23/12 ; Trivy reste à ajouter. Azure App Service remplace les serveurs, donc `deploy.sh`, Nginx et les secrets SSH ne sont plus nécessaires.
 - [ ] 🎯 B — Écrire `cd.yml` : build images → Trivy → push GHCR (sur `main` et tags `v*`).
 - [ ] 🎯 B — Écrire `deploy/deploy.sh` (sans Docker Compose) et `deploy/nginx-site.conf`.
 - [ ] 🎯 B — Tester `deploy.sh` sur une VM locale (ou WSL) en attendant les serveurs.
@@ -289,6 +289,8 @@
 | 22/12/2026 | Azure for Students remplace Render et Neon : App Service B1 (toujours actif, nécessaire aux tâches de fond) et PostgreSQL B1ms, région Germany West Central. Render et Neon restent le plan de secours. |
 | 22/12/2026 | Le CD publie l'image sur GHCR et la déploie avec un profil de publication Azure. Il remplace le déploiement SSH prévu, faute de serveurs. |
 | 22/12/2026 | Dépôt gardé public : aucun secret dans l'historique, et l'image reste téléchargeable sans mot de passe. |
+| 23/12/2026 | Base chez Neon (Francfort) au lieu d'Azure PostgreSQL : région refusée, puis taille B1ms indisponible et capacité épuisée. Même moteur, seule la chaîne de connexion change. |
+| 23/12/2026 | Site App Service en Austria East, région acceptée pour le plan B1. |
 
 ---
 
@@ -369,3 +371,27 @@
 - PR Dependabot examinées : 20, 24, 25 et 27 à ne pas fusionner.
 
 **Prochaines étapes** : créer les services Azure et Brevo avec le guide, vérifier le site en ligne, puis 3.1 Métriques DORA.
+
+### 2026-12-22 23:10 — Mise en ligne Azure : alerte de budget
+
+**Ce qui a été fait** : section 2 du guide. Budget mensuel `flowlens` de 20 créé dans Azure par l'utilisateur, avec alertes à 50 % et 90 % (selon sa confirmation).
+
+**Prochaine étape** : section 4, serveur PostgreSQL.
+
+### 2026-12-23 01:36 — FlowLens est en ligne
+
+**Ce qui a été fait** (branche `docs/azure-online`)
+- Base PostgreSQL : échec sur Azure (région refusée, `SkuNotAvailable`, `RegionalAllocationFailed`), créée chez Neon à la place.
+- Brevo : expéditeur vérifié et clé API. Jeton GitHub en lecture seule et deux secrets générés.
+- Site `flowlens-og` : App Service B1, Austria East, 13,87 $ par mois affichés. Neuf réglages saisis par l'utilisateur.
+- GitHub relié à Azure (profil de publication, deux variables), CD lancé à la main.
+- Guide `06-deploiement.md` corrigé avec ce qui a réellement été fait.
+
+**Vérifications** : CD vert, jobs `image` et `deploy` ; `/health` répond `Healthy` ; `/version.txt` donne `dca641f`, le dernier commit de `main`. Selon l'utilisateur : inscription réussie, e-mail reçu dans les indésirables, analyse de notre dépôt terminée. Les 59 commits affichés sur 30 jours correspondent à Git ; les autres indicateurs n'ont pas été recomptés.
+
+**À surveiller**
+- « GitHub ne répond pas » une fois, puis réussite au second essai. Cause non confirmée. Piste : le client de détection (`DependencyInjection.cs`) a un délai global plus court que celui d'une tentative Polly, donc une première réponse lente échoue sans nouvel essai. Lire **Log stream** si cela revient.
+- E-mails dans les indésirables : confirmer le compte de démonstration avant le 26/12.
+- Consommation du plan gratuit de Neon et coût réel dans Azure.
+
+**Prochaine étape** : 3.1 Métriques DORA, sur une nouvelle branche.

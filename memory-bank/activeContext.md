@@ -1,20 +1,22 @@
 # Contexte actuel (à réécrire à la fin de chaque tâche)
 
-## Reprendre ici (22/12/2026)
+## Reprendre ici (23/12/2026)
 
-**État** : `main` contient tout (PR 21 indicateurs, 22 image Docker, 23 Azure). Le premier CD a réussi : l'image `ghcr.io/aggniomar/flowlens:main` est publiée et publique. Le job `deploy` est ignoré tant que la variable GitHub `AZURE_WEBAPP_NAME` n'existe pas. **Aucun service Azure ou Brevo n'est encore créé, à notre connaissance.**
+**État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). CD vérifié ; inscription, e-mail et analyse de notre dépôt testés par l'utilisateur.
 
 **À faire, dans l'ordre**
-1. L'utilisateur suit `docs/06-deploiement.md` : sections 2, puis 4 à 11 (la section 3 est déjà faite). Il se connecte et saisit lui-même mots de passe et clés, jamais dans la discussion.
-2. Vérifier le site en ligne : `/health`, `/version.txt`, inscription avec e-mail reçu, analyse de notre dépôt.
-3. 3.1 Métriques DORA, sur une nouvelle branche (formules : `docs/01-cahier-des-charges.md`, sections 10.3 à 10.5).
-4. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags `v0.2.0` et `v1.0.0`.
+1. Si ce n'est pas fait : commit et PR de la branche `docs/azure-online` (documentation seulement).
+2. 3.1 Métriques DORA, sur une nouvelle branche partant de `main` à jour (formules : `docs/01-cahier-des-charges.md`, sections 10.3 à 10.5).
+3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags `v0.2.0` et `v1.0.0`.
 
 **Échéance** : démonstration finale le 26/12/2026.
 
-**Azure** : abonnement Azure for Students, 100 $ et 365 jours au 22/12. Régions autorisées : germanywestcentral (choisie), austriaeast, spaincentral, belgiumcentral, denmarkeast. App Service B1 et PostgreSQL B1ms. Si Azure bloque plus de 2 heures : Render + Neon (voir la fin du guide).
+**Hébergement** : site `flowlens-og` (App Service B1, Austria East, groupe `flowlens-rg`) ; base Neon (Francfort), car Azure PostgreSQL B1ms n'a pas pu être créé ; e-mails Brevo ; image GHCR publique. Les secrets sont dans Azure et GitHub, jamais dans le dépôt. Guide : `docs/06-deploiement.md`.
 
-**Points non vérifiés** : App Service et PostgreSQL réels ; envoi Brevo avec une simple adresse vérifiée, sans domaine ; déploiement par profil de publication.
+**À surveiller**
+- « GitHub ne répond pas » vu une fois, réussi au second essai ; cause non confirmée (piste dans le journal du 23/12).
+- Les e-mails arrivent dans les indésirables (expéditeur Gmail) : confirmer le compte de démonstration à l'avance.
+- Temps de calcul gratuit de Neon et crédit Azure.
 
 **Base locale** : appliquer la migration `AddDataProtectionKeys` si ce n'est pas fait (`dotnet ef database update`, voir le README).
 
