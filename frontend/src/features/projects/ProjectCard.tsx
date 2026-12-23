@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import type { ProjectResponse } from '@/api/types'
+import type { DoraKey, ProjectResponse } from '@/api/types'
 import { cn } from '@/lib/utils'
+import { formatMetric, metricsApi, metricsQueryKey, type Period } from './metricsApi'
 import { projectStatusClasses, projectStatusLabels } from './projectStatus'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -12,7 +14,35 @@ function visibilityLabel(isPrivate: boolean | null) {
   return isPrivate ? 'Privé' : 'Public'
 }
 
-/** One project of "Mes projets" (EF-13): name, provider, visibility, state and last sync. */
+const last30Days: Period = { preset: '30', from: '', to: '' }
+
+/** Deployment frequency and lead time of the last 30 days; "—" while loading or when they cannot be loaded. */
+function DoraSummary({ projectId, lastSyncAt }: { projectId: string; lastSyncAt: string }) {
+  // Same key as the project page: opening the project shows them at once.
+  const dora = useQuery({
+    queryKey: [...metricsQueryKey(projectId, last30Days, lastSyncAt), 'dora'],
+    queryFn: () => metricsApi.dora(projectId, last30Days),
+  })
+  const value = (key: DoraKey) => {
+    const metric = dora.data?.metrics.find((m) => m.key === key)
+    return metric ? formatMetric(metric) : '—'
+  }
+
+  return (
+    <dl className="grid grid-cols-2 gap-2 border-t pt-3 text-xs">
+      <div>
+        <dt className="text-muted-foreground">Déploiements (30 j)</dt>
+        <dd className="font-medium">{value('deploymentFrequency')}</dd>
+      </div>
+      <div>
+        <dt className="text-muted-foreground">Délai de livraison (30 j)</dt>
+        <dd className="font-medium">{value('changeLeadTime')}</dd>
+      </div>
+    </dl>
+  )
+}
+
+/** One project of "Mes projets" (EF-13): name, provider, visibility, state, last sync and two DORA values. */
 export function ProjectCard({ project }: { project: ProjectResponse }) {
   return (
     <li>
@@ -48,6 +78,9 @@ export function ProjectCard({ project }: { project: ProjectResponse }) {
             <dd>{project.lastSyncAt ? dateFormat.format(new Date(project.lastSyncAt)) : '—'}</dd>
           </div>
         </dl>
+        {project.lastSyncAt !== null && (
+          <DoraSummary projectId={project.id} lastSyncAt={project.lastSyncAt} />
+        )}
       </Link>
     </li>
   )
