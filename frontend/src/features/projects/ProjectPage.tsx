@@ -13,8 +13,8 @@ import { isInProgress, syncApi, syncJobsQueryKey } from './syncApi'
 import { SyncProgress } from './SyncProgress'
 
 /** The dashboard and its charts (Recharts) are only downloaded when a project has data to show. */
-const ProjectActivity = lazy(() =>
-  import('./ProjectActivity').then((m) => ({ default: m.ProjectActivity })),
+const ProjectDashboard = lazy(() =>
+  import('./ProjectDashboard').then((m) => ({ default: m.ProjectDashboard })),
 )
 
 /** While an analysis runs, the page asks for its progress every 2 seconds. */
@@ -22,7 +22,7 @@ const pollInterval = 2_000
 
 /**
  * A project's page: its state, the last analysis with its progress, "Resynchroniser" (EF-32, EF-35)
- * and, once a first analysis is done, the activity dashboard (EF-38, EF-39).
+ * and, once a first analysis is done, the DORA metrics and the activity (EF-37 to EF-39).
  */
 export function ProjectPage() {
   const { id = '' } = useParams()
@@ -123,7 +123,7 @@ export function ProjectPage() {
         <Suspense
           fallback={<p className="text-sm text-muted-foreground">Chargement des indicateurs…</p>}
         >
-          <ProjectActivity projectId={p.id} />
+          <ProjectDashboard projectId={p.id} lastSyncAt={p.lastSyncAt} />
         </Suspense>
       )}
 

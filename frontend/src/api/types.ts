@@ -172,3 +172,33 @@ export interface TimeseriesPoint {
 export interface TimeseriesResponse {
   points: TimeseriesPoint[]
 }
+
+export type DoraKey =
+  | 'deploymentFrequency'
+  | 'changeLeadTime'
+  | 'changeFailureRate'
+  | 'failedDeploymentRecoveryTime'
+  | 'deploymentReworkRate'
+
+export type DoraBasis = 'DIRECT' | 'PROXY' | 'INSUFFICIENT_DATA' | 'UNAVAILABLE'
+
+/** value is null when basis is INSUFFICIENT_DATA (events out of required) or UNAVAILABLE (see reason). */
+export interface DoraMetric {
+  key: DoraKey
+  value: number | null
+  unit: 'per_week' | 'hours' | 'percent'
+  basis: DoraBasis
+  level: 'ELITE' | 'HIGH' | 'MEDIUM' | 'LOW' | null
+  events: number
+  required: number
+  reason: string | null
+}
+
+/** The five DORA metrics (GET /projects/{id}/metrics/dora). */
+export interface DoraMetricsResponse {
+  projectId: string
+  from: string | null
+  to: string
+  deploymentSource: 'DEPLOYMENTS' | 'RELEASES' | 'PIPELINES' | 'UNAVAILABLE'
+  metrics: DoraMetric[]
+}

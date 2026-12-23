@@ -425,3 +425,15 @@
 **Vérifications** : 198 tests unitaires et 97 d'intégration, format vert. Migration pas encore appliquée à une vraie base PostgreSQL.
 
 **Prochaines étapes** : relecture et commit de la tâche 4 par l'utilisateur, puis cartes du site (tâches 5 et 6), vérification et documentation (tâche 7).
+
+### 2026-12-23 13:54 — 3.1 Métriques DORA : tâche 5 (cartes du site)
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- Section « Performance DORA » sur la page du projet : 5 cartes, badge de fiabilité, infobulle de formule (`DoraCard`, `ProjectDora`, `doraMetrics.ts`).
+- `ProjectDashboard` : une seule période pour DORA et Activité. Les indicateurs se rechargent à la fin d'une analyse.
+
+**Vérifications** : 57 tests du site, lint, format et build verts. Migration `AddCommitParents` appliquée sur une base PostgreSQL temporaire. Page regardée sur grand écran et mobile avec les vrais commits, PR et déploiements de notre dépôt : 1,3 déploiement par semaine (2 en 10,38 jours) et 0 % de reprise (0 sur 13 PR), identiques au calcul à la main.
+
+**Constat** : sur mobile, l'en-tête du site dépasse l'écran de 7 px ; déjà présent avant cette étape, non corrigé.
+
+**Prochaines étapes** : commit de la tâche 5 par l'utilisateur, valeurs dans « Mes projets » (tâche 6), documentation et relecture (tâche 7).

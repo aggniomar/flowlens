@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import type { SyncJobResponse } from '@/api/types'
 import { ProjectPage } from './ProjectPage'
-import { aProject, jsonResponse, renderWithProviders } from './testUtils'
+import { aProject, doraMetrics, jsonResponse, renderWithProviders } from './testUtils'
 
 function aJob(overrides: Partial<SyncJobResponse> = {}): SyncJobResponse {
   return {
@@ -91,6 +91,33 @@ describe('ProjectPage', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Resynchroniser' })).toBeEnabled()
   })
+
+  it('reloads the metrics when an analysis ends', async () => {
+    const finished = aJob({ status: 'Succeeded', finishedAt: '2026-12-15T10:02:00Z' })
+    let jobCalls = 0
+    let metricCalls = 0
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/sync-jobs')) return jsonResponse([jobCalls++ === 0 ? aJob() : finished])
+      if (url.includes('/metrics/dora')) {
+        metricCalls++
+        return jsonResponse(doraMetrics())
+      }
+      if (url.includes('/metrics/')) return jsonResponse({ title: 'not tested here' }, 500)
+      return jsonResponse(
+        aProject({
+          id: 'p1',
+          provider: 'GitHub',
+          lastSyncAt: jobCalls > 1 ? '2026-12-15T10:02:00Z' : '2026-12-14T10:00:00Z',
+        }),
+      )
+    })
+    renderPage()
+
+    await screen.findByRole('group', { name: 'Délai de livraison' })
+    expect(metricCalls).toBe(1)
+    await waitFor(() => expect(metricCalls).toBe(2), { timeout: 6000 })
+  }, 10_000)
 
   it('starts a new analysis with "Resynchroniser"', async () => {
     const starts = mockApi([[aJob({ status: 'Succeeded' })]])

@@ -138,15 +138,15 @@
 
 Infobulle : `Popover` de `@base-ui/react`, déjà installé ; il s'ouvre au clic, au toucher et au clavier.
 
-- [ ] Tests, qui doivent d'abord échouer :
+- [x] Tests, qui doivent d'abord échouer :
   - Une carte affiche valeur, unité, niveau et badge ; « Données insuffisantes » et « 2 / 5 » ; « N/A » et son motif, jamais « 0 ».
   - Un vrai 0 % s'affiche « 0 % ».
   - Le bouton (i) ouvre la formule au clavier.
   - Changer la période recharge DORA **et** Activité.
   - Une erreur DORA n'empêche pas d'afficher Activité.
   - Les indicateurs se rechargent à la fin d'une analyse.
-- [ ] Écrire le code, puis `npm run lint`, `format:check`, `test`, `build`.
-- [ ] Commit : `feat: show the DORA metrics on the project page`
+- [x] Écrire le code, puis `npm run lint`, `format:check`, `test`, `build`.
+- [x] Commit : `feat: show the DORA metrics on the project page`
 
 ## Tâche 6 — Les deux valeurs dans « Mes projets »
 
