@@ -1,5 +1,6 @@
 # Avancement (une ligne par case terminée, la plus récente en haut)
 
+- 23/12 — FlowLens en ligne : App Service (Austria East), base Neon, e-mails Brevo, CD vert de bout en bout, notre dépôt analysé en ligne.
 - 22/12 — PR 23 fusionnée ; premier CD réussi, image publique sur GHCR (déploiement Azure en attente des services).
 - 22/12 — Azure remplace Render et Neon : `cd.yml` (image GHCR, App Service), guide réécrit.
 - 22/12 — Préparation de la mise en ligne : image Docker unique, clés chiffrées en base, e-mails Brevo, guide `docs/06-deploiement.md`. 122 tests unitaires, 76 tests d'intégration.

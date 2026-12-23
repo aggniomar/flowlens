@@ -5,7 +5,7 @@
 ```text
 Fusion sur main → CI (tests) → CD : construit l'image, la démarre pour l'essayer, la publie sur GHCR
                                  └→ Azure App Service télécharge cette image et la lance
-                                        ├─ Azure Database for PostgreSQL : les données
+                                        ├─ Neon (PostgreSQL)             : les données
                                         ├─ Brevo                         : les e-mails
                                         └─ GitHub / GitLab               : les dépôts analysés
 ```
@@ -15,12 +15,14 @@ Une seule image contient le site et l'API. Ils partagent la même adresse, ce qu
 | Service | Taille | Coût |
 |---|---|---|
 | App Service (Linux) | B1 | Environ 13 $ par mois, pris sur le crédit de 100 $ |
-| PostgreSQL, serveur flexible | B1ms, 32 Go | Gratuit 12 mois (750 h par mois, un seul serveur) |
+| Neon (PostgreSQL, Francfort) | Gratuit | Temps de calcul et stockage limités par mois |
 | Brevo | Gratuit | 300 e-mails par jour |
 
 Toujours vérifier le prix affiché par Azure avant **Create**. Les libellés du portail peuvent légèrement changer.
 
-**Région : Germany West Central** pour tout. Notre abonnement étudiant n'autorise que cinq régions, et le site doit être près de sa base.
+**Région du site : Austria East.** Notre abonnement étudiant n'autorise que cinq régions, et chaque service peut en refuser certaines. La base est à Francfort, dans une région voisine.
+
+**Site en ligne** : <https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net>
 
 ## 2. Alerte de budget
 
@@ -41,30 +43,30 @@ Après la fusion de la PR, attendre que **Actions → CD** soit vert (`deploy` e
 
 L'image ne contient aucun secret. Publique, Azure la télécharge sans mot de passe.
 
-## 4. PostgreSQL
+## 4. PostgreSQL (Neon)
 
-1. Chercher **Azure Database for PostgreSQL flexible servers** → **Create**.
-2. **Resource group** → **Create new** → `flowlens-rg`.
-3. Nom du serveur : unique, par exemple `flowlens-db-` suivi de vos initiales. Région **Germany West Central**. PostgreSQL **16**.
-4. **Workload type** : développement. **Compute + storage** → **Burstable**, **B1ms**, **32 GiB**, sans haute disponibilité.
-5. **PostgreSQL authentication only** → administrateur `flowlensadmin` → mot de passe long, **lettres et chiffres uniquement** (un `;` casserait la chaîne de connexion). C'est un secret.
-6. **Networking** → **Public access** → cocher **Allow public access from any Azure service within Azure to this server**. N'ajouter aucune autre adresse.
-7. **Review + create** → vérifier le prix → **Create** (5 à 10 min).
-8. Ouvrir le serveur → **Databases** → **Add** → `flowlens`.
+> Prévue sur Azure, la base est chez Neon : notre abonnement étudiant n'a pas pu créer de serveur B1ms (région refusée en Germany West Central, `SkuNotAvailable`, puis `RegionalAllocationFailed` : plus de capacité). C'est toujours du PostgreSQL : seule la chaîne de connexion change.
 
-La case de l'étape 6 laisse tout service Azure *tenter* de se connecter : c'est le mot de passe qui protège la base, d'où sa longueur.
+1. <https://neon.com> → créer un compte → **New Project** → nom `flowlens`, PostgreSQL **16** si le choix est proposé, région **Frankfurt**.
+2. **Connect** → **Connection pooling** désactivé : Hangfire garde des verrous liés à sa connexion. L'adresse ne doit pas contenir `-pooler`.
+3. Liste **Connection string** → choisir **.NET** → **Show password** → copier. C'est un secret.
 
-Chaîne de connexion à préparer, sur une seule ligne :
+La chaîne doit commencer par `Host=` : Npgsql ne lit pas les adresses `postgresql://`.
 
 ```text
-Host=<serveur>.postgres.database.azure.com;Database=flowlens;Username=flowlensadmin;Password=<mot de passe>;SSL Mode=Require;Maximum Pool Size=20
+Host=<serveur>.eu-central-1.aws.neon.tech;Database=neondb;Username=neondb_owner;Password=<mot de passe>;SSL Mode=Require
 ```
+
+Les tables sont créées par l'application à son premier démarrage. L'offre gratuite limite le temps de calcul par mois, et nos tâches de fond peuvent garder la base éveillée : surveiller **Usage** dans Neon.
 
 ## 5. Brevo (e-mails)
 
 1. <https://www.brevo.com> → créer un compte gratuit.
 2. **Senders, Domains & Dedicated IPs** → **Senders** → **Add a sender** → votre adresse → saisir le code reçu.
 3. **SMTP & API** → **API Keys** → **Generate a new API key** → la copier. C'est un secret.
+4. **Security** → **Authorized IPs** : laisser le blocage **désactivé**, sinon les appels venant d'Azure sont refusés.
+
+Avec une adresse Gmail, Brevo affiche « Not compliant » : l'envoi fonctionne, mais l'e-mail arrive dans les indésirables (constaté le 23/12). La vraie solution est un domaine à nous, authentifié avec SPF, DKIM et DMARC.
 
 ## 6. Jeton GitHub (recommandé)
 
@@ -83,7 +85,7 @@ $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create
 ## 8. App Service (le site)
 
 1. Chercher **App Services** → **Create** → **Web App**.
-2. Groupe `flowlens-rg`, nom `flowlens` (ou proche), **Publish : Container**, **Linux**, **Germany West Central**.
+2. Groupe `flowlens-rg`, nom `flowlens-og`, **Publish : Container**, **Linux**, **Austria East**. Onglet **Database** : aucune.
 3. **Pricing plan** → **Create new** → **Basic B1**.
 4. Onglet **Container** : si **Sidecar support** est proposé, choisir **Disabled**. Source **Other container registries**, accès **Public**, serveur `https://ghcr.io`, image `aggniomar/flowlens:main`, port `10000` s'il est demandé.
 5. **Review + create** → vérifier le prix → **Create**.
@@ -93,7 +95,7 @@ Le site affiche une erreur tant que l'étape 9 n'est pas faite.
 
 ## 9. Réglages du site
 
-**Settings → Environment variables → App settings → Add**, puis **Apply** :
+**Settings → Environment variables → App settings → Add**, puis **Apply** et **Confirm** (laisser **Deployment slot setting** décoché) :
 
 | Nom | Valeur |
 |---|---|
@@ -115,7 +117,7 @@ Ne jamais mettre ces valeurs dans Git, une capture d'écran ou un message. Ne pa
 
 ## 10. Relier GitHub à Azure
 
-1. Azure, page du site → **Overview** → **Download publish profile**. Ce fichier est un secret.
+1. Azure, page du site → **Overview** → menu **···** à droite de **Refresh** → **Download publish profile**. Ce fichier est un secret.
 2. GitHub, dépôt → **Settings** → **Secrets and variables** → **Actions**.
 3. **Secrets** → **New repository secret** → `AZURE_WEBAPP_PUBLISH_PROFILE` → tout le contenu du fichier.
 4. **Variables** → **New repository variable**, deux fois :
@@ -141,13 +143,14 @@ Les messages se lisent dans Azure : page du site → **Log stream**.
 
 | Symptôme | Cause probable |
 |---|---|
-| `RequestDisallowedByAzure` | Région non autorisée : choisir Germany West Central |
-| B1ms ou B1 indisponible | Essayer une autre région autorisée, la même pour les deux services |
+| `RequestDisallowedByAzure`, ou « not allowed to provision » | Région refusée pour ce service : essayer une autre région autorisée |
+| `SkuNotAvailable`, `RegionalAllocationFailed` | Taille absente ou sans capacité dans cette région : changer de région, ou utiliser Neon pour la base |
 | L'image n'est pas téléchargée | Paquet GHCR encore privé (étape 3) |
 | `Set DataProtection__Secret…` | Variable absente ou mal orthographiée (deux tirets bas) |
 | `Jwt:SigningKey must be at least 32 bytes` | Clé absente ou trop courte |
 | Le conteneur ne répond pas au démarrage | `WEBSITES_PORT` absent |
-| Connexion à la base refusée | Case « Azure service » non cochée, ou mot de passe incorrect |
+| Connexion à la base refusée | Mot de passe incorrect, ou chaîne au format `postgresql://` au lieu de .NET |
+| « L'hébergeur ne répond pas » à l'ajout d'un dépôt | Réponse trop lente de GitHub : réessayer |
 | `Brevo refused an e-mail: 401` | Clé API incorrecte, ou adresse IP à autoriser dans Brevo |
 | `Brevo refused an e-mail: 400` | Expéditeur non vérifié |
 | `deploy` échoue sur le profil de publication | **SCM Basic Auth** désactivé, ou profil téléchargé avant son activation |
@@ -160,4 +163,5 @@ Annuler le changement avec `git revert` dans une nouvelle PR : le CD remet l'anc
 ## 14. Dépenses et plan de secours
 
 - Pour ne plus rien payer après la soutenance, supprimer le groupe `flowlens-rg` : **le site et ses données disparaissent définitivement**. Arrêter seulement le site ne suffit pas, le plan B1 reste facturé.
-- Si Azure bloque, la même image fonctionne sur Render avec une base Neon : voir la [version précédente de ce guide](https://github.com/aggniomar/flowlens/blob/1ca322d/docs/06-deploiement.md).
+- La base Neon est séparée : supprimer aussi le projet `flowlens` dans Neon.
+- Si Azure bloque, la même image fonctionne sur Render avec la même base Neon : voir la [version précédente de ce guide](https://github.com/aggniomar/flowlens/blob/1ca322d/docs/06-deploiement.md).
