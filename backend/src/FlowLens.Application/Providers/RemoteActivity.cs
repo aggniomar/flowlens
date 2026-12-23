@@ -3,8 +3,14 @@ namespace FlowLens.Application.Providers;
 /// <summary>What a synchronisation needs to read a repository: where it is, its provider id, and the token (if any).</summary>
 public sealed record RepositoryAccess(RepositoryLocator Locator, string ExternalId, string? DefaultBranch, string? Token);
 
-/// <summary>A commit of the default branch. Additions and deletions are null when the list does not give them (GitHub).</summary>
-public sealed record RemoteCommit(string Sha, string? AuthorLogin, string? AuthorName, DateTime AuthoredAt, bool IsMerge, int? Additions, int? Deletions);
+/// <summary>
+/// A commit of the default branch. Additions and deletions are null when the list does not give them (GitHub).
+/// Parents: the shas it follows, empty for the first commit, null when the provider did not send them.
+/// </summary>
+public sealed record RemoteCommit(string Sha, string? AuthorLogin, string? AuthorName, DateTime AuthoredAt, IReadOnlyList<string>? Parents, int? Additions, int? Deletions)
+{
+    public bool IsMerge => Parents?.Count > 1;
+}
 
 public sealed record CommitStats(int Additions, int Deletions);
 

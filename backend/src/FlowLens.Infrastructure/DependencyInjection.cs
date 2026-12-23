@@ -180,6 +180,11 @@ public static class DependencyInjection
 
         // Activity KPIs (2.5).
         services.AddScoped<IMetricsService, MetricsService>();
+
+        // DORA metrics (3.1).
+        services.AddOptions<DoraLevels>().Bind(configuration.GetSection(DoraLevels.SectionName));
+        services.AddScoped<IDoraMetricsService, DoraMetricsService>();
+
         // Background worker (Hangfire, stored in PostgreSQL). Integration tests turn it off with
         // "BackgroundJobs:Enabled" = false and run the jobs themselves.
         if (configuration.GetValue("BackgroundJobs:Enabled", true))

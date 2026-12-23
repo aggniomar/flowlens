@@ -1,5 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { screen, within } from '@testing-library/react'
 import type { ActivityMetricsResponse } from '@/api/types'
 import { ProjectActivity } from './ProjectActivity'
 import { jsonResponse, renderWithProviders } from './testUtils'
@@ -49,7 +48,14 @@ function mockApi() {
 }
 
 function renderActivity() {
-  renderWithProviders('/projects/p1', <ProjectActivity projectId="p1" />)
+  renderWithProviders(
+    '/projects/p1',
+    <ProjectActivity
+      projectId="p1"
+      period={{ preset: '30', from: '', to: '' }}
+      lastSyncAt="2026-12-15T10:00:00Z"
+    />,
+  )
 }
 
 it('shows the KPIs of the last 30 days', async () => {
@@ -66,21 +72,6 @@ it('shows the KPIs of the last 30 days', async () => {
   expect(screen.getByRole('group', { name: 'Part du plus actif' })).toHaveTextContent('66,7 %')
   expect(within(screen.getByRole('table')).getByText('yassir')).toBeInTheDocument()
   expect(urls.some((u) => u.includes('/projects/p1/metrics/activity?from='))).toBe(true)
-})
-
-it('asks again for the chosen period', async () => {
-  const urls = mockApi()
-  renderActivity()
-  await screen.findByRole('group', { name: 'Commits' })
-
-  await userEvent.click(screen.getByRole('radio', { name: 'Tout' }))
-
-  // The whole history: no dates, only the time zone of the heatmap.
-  await waitFor(() =>
-    expect(urls.some((u) => u.startsWith('/api/v1/projects/p1/metrics/activity?timeZone='))).toBe(
-      true,
-    ),
-  )
 })
 
 it('says when the KPIs cannot be loaded', async () => {

@@ -11,9 +11,9 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase en cours | Phase 2 — Projets, détection du lien, GitHub et GitLab (2.1 à 2.5 faites ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | Mise en ligne : [site](https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net) sur Azure, base Neon, e-mails Brevo, CD vert de bout en bout |
-| Prochaine tâche | 3.1 Métriques DORA |
+| Phase en cours | Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé (3.1 faite ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
+| Dernière tâche terminée | 3.1 Métriques DORA (branche `feat/3-1-dora`, PR à ouvrir) |
+| Prochaine tâche | 3.2 Webhooks |
 | Blocages | — |
 | Dernière mise à jour | 23/12/2026 |
 
@@ -24,7 +24,7 @@
 | 0. Fondations (assistant IA local, dépôt, squelettes, CI, sécurité de base) | — | 90 % |
 | 1. Comptes (inscription, e-mail, connexion) | 🎯 Séance 1 | 90 % |
 | 2. Projets, détection du lien, GitHub et GitLab, KPI | 🎯 Séance 2 | 85 % |
-| 3. DORA, webhooks, Bitbucket, auto-hébergé | — | 0 % |
+| 3. DORA, webhooks, Bitbucket, auto-hébergé | — | 25 % |
 | 4. DevSecOps, CD, finitions, documentation | 🎯 Séance 3 | 25 % |
 | 5. Objectifs bonus | — | 0 % |
 
@@ -168,13 +168,13 @@
 ## Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé
 
 ### 3.1 Métriques DORA
-- [ ] 🎯 A — Sélection de la source de déploiement (Deployments → Releases/Tags → Pipelines « deploy/release » → UNAVAILABLE).
-- [ ] 🎯 A — Deployment Frequency, Change Lead Time (DIRECT et PROXY), Change Failure Rate, Failed Deployment Recovery Time, Deployment Rework Rate.
-- [ ] 🎯 A — Seuils RG-14 (INSUFFICIENT_DATA), N/A avec motif (RG-15), niveaux Elite/High/Medium/Low configurables.
-- [ ] 🎯 A — `GET /projects/{id}/metrics/dora` + cache 5 min invalidé après synchronisation.
-- [ ] 🎯 A — Tests unitaires de chaque métrique, y compris les cas limites (dépôt vide, pas de CI, < 3 PR).
-- [ ] 🎯 B — 5 cartes DORA sur le tableau de bord : valeur, unité, niveau, badge DIRECT/PROXY/N/A, infobulle de formule (EF-37, EF-40, EF-41).
-- [ ] 🎯 B — Fréquence de déploiement et lead time affichés sur les cartes de « Mes projets ».
+- [x] 🎯 A — Sélection de la source de déploiement (Deployments → Releases/Tags → Pipelines « deploy/release » → UNAVAILABLE).
+- [x] 🎯 A — Deployment Frequency, Change Lead Time (DIRECT et PROXY), Change Failure Rate, Failed Deployment Recovery Time, Deployment Rework Rate.
+- [x] 🎯 A — Seuils RG-14 (INSUFFICIENT_DATA), N/A avec motif (RG-15), niveaux Elite/High/Medium/Low configurables.
+- [x] 🎯 A — `GET /projects/{id}/metrics/dora` + cache 5 min invalidé après synchronisation.
+- [x] 🎯 A — Tests unitaires de chaque métrique, y compris les cas limites (dépôt vide, pas de CI, < 3 PR).
+- [x] 🎯 B — 5 cartes DORA sur le tableau de bord : valeur, unité, niveau, badge DIRECT/PROXY/N/A, infobulle de formule (EF-37, EF-40, EF-41).
+- [x] 🎯 B — Fréquence de déploiement et lead time affichés sur les cartes de « Mes projets ».
 
 ### 3.2 Webhooks
 - [ ] 🎯 A — Installation automatique du webhook si le jeton le permet (secret unique chiffré) ; sinon mode planifié (EF-28).
@@ -291,6 +291,9 @@
 | 22/12/2026 | Dépôt gardé public : aucun secret dans l'historique, et l'image reste téléchargeable sans mot de passe. |
 | 23/12/2026 | Base chez Neon (Francfort) au lieu d'Azure PostgreSQL : région refusée, puis taille B1ms indisponible et capacité épuisée. Même moteur, seule la chaîne de connexion change. |
 | 23/12/2026 | Site App Service en Austria East, région acceptée pour le plan B1. |
+| 23/12/2026 | DORA : commits reliés aux déploiements par l'historique Git (parents), pas par les dates, fausses quand une branche ancienne est fusionnée tard. |
+| 23/12/2026 | DORA : source de déploiement choisie sur tout l'historique, pour que la période ne change jamais la méthode. |
+| 23/12/2026 | DORA : taux d'échec limité aux déploiements en échec ; rien ne relie un ticket « bug » à un déploiement. |
 
 ---
 
@@ -395,3 +398,56 @@
 - Consommation du plan gratuit de Neon et coût réel dans Azure.
 
 **Prochaine étape** : 3.1 Métriques DORA, sur une nouvelle branche.
+
+### 2026-12-23 02:02 — 3.1 Métriques DORA : conception
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- Document de conception `docs/07-conception-dora.md`, à valider par l'utilisateur. Aucun code écrit.
+- Choix de l'utilisateur : relier les commits aux déploiements par l'historique Git (parents des commits), pas par les dates.
+
+**Constat** : notre dépôt a 2 déploiements `production` sur GitHub. Le premier est passé de `success` à `inactive` après la réussite du second : `inactive` doit donc compter comme une réussite.
+
+**Prochaines étapes** : validation, plan détaillé, puis code. Après l'étape, l'utilisateur demandera un PDF qui explique chaque métrique et son code.
+
+### 2026-12-23 02:10 — 3.1 Métriques DORA : plan
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- Conception validée par l'utilisateur et enregistrée (commit `8c35a4d`).
+- Plan en 7 tâches, `docs/08-plan-dora.md`, à valider. Aucun code écrit.
+
+**Constat** : les indicateurs de la page ne se rechargent pas seuls à la fin d'une analyse ; corrigé dans la tâche 5 du plan.
+
+**Prochaine étape** : validation du plan, puis tâches 1 à 7.
+
+### 2026-12-23 13:29 — 3.1 Métriques DORA : tâches 1 à 4 (backend)
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- Parents des commits enregistrés (migration `AddCommitParents`), commits de chaque déploiement retrouvés (`CommitHistory`), formules et niveaux (`DoraFormulas`, `DoraLevels`).
+- `DoraMetricsService` et `GET /projects/{id}/metrics/dora` : choix de la source, motifs, cache de 5 minutes.
+
+**Vérifications** : 198 tests unitaires et 97 d'intégration, format vert. Migration pas encore appliquée à une vraie base PostgreSQL.
+
+**Prochaines étapes** : relecture et commit de la tâche 4 par l'utilisateur, puis cartes du site (tâches 5 et 6), vérification et documentation (tâche 7).
+
+### 2026-12-23 13:54 — 3.1 Métriques DORA : tâche 5 (cartes du site)
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- Section « Performance DORA » sur la page du projet : 5 cartes, badge de fiabilité, infobulle de formule (`DoraCard`, `ProjectDora`, `doraMetrics.ts`).
+- `ProjectDashboard` : une seule période pour DORA et Activité. Les indicateurs se rechargent à la fin d'une analyse.
+
+**Vérifications** : 57 tests du site, lint, format et build verts. Migration `AddCommitParents` appliquée sur une base PostgreSQL temporaire. Page regardée sur grand écran et mobile avec les vrais commits, PR et déploiements de notre dépôt : 1,3 déploiement par semaine (2 en 10,38 jours) et 0 % de reprise (0 sur 13 PR), identiques au calcul à la main.
+
+**Constat** : sur mobile, l'en-tête du site dépasse l'écran de 7 px ; déjà présent avant cette étape, non corrigé.
+
+**Prochaines étapes** : commit de la tâche 5 par l'utilisateur, valeurs dans « Mes projets » (tâche 6), documentation et relecture (tâche 7).
+
+### 2026-12-23 14:09 — 3.1 Métriques DORA : tâches 6 et 7 (cartes des projets, relecture, documentation)
+
+**Ce qui a été fait** (branche `feat/3-1-dora`)
+- « Mes projets » : fréquence de déploiement et délai de livraison sur 30 jours pour chaque projet analysé (`ProjectCard`) ; « N/A » si non calculable, « — » si DORA ne se charge pas, aucune requête pour un projet jamais analysé.
+- Bogue corrigé (`ProjectPage`) : à la fin d'une analyse, le suivi pouvait s'arrêter avant la lecture du nouvel état du projet, et les indicateurs restaient anciens. La page relit le projet une dernière fois ; le test échouait avant la correction.
+- Documentation : `05-indicateurs.md` (section DORA), `02-projet-detaille.md` (service et exemple de réponse), décisions, état d'avancement, `memory-bank`.
+
+**Vérifications** : 198 tests unitaires, 97 d'intégration, 61 du site ; lint, formats et builds verts. Carte « Mes projets » regardée dans le navigateur (ordinateur et taille mobile) avec les données de notre dépôt : 1,3 / semaine, « Données insuffisantes ». Relecture faite par l'auteur du code, pas par une autre personne.
+
+**Prochaines étapes** : commits des tâches 6 et 7 par l'utilisateur, push, PR, puis « Resynchroniser » une fois par projet en ligne ; ensuite PDF des métriques DORA, puis 3.2.

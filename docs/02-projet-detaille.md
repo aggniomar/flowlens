@@ -168,7 +168,8 @@ Règle : les dépendances pointent vers l'intérieur. `Domain` ne dépend de rie
 | `WebhooksController` | Vérification de signature, déduplication, mise en file. |
 | `SyncOrchestrator` (job Hangfire) | Collecte incrémentale ressource par ressource, gestion des quotas et des états. |
 | `GitHubProvider`, `GitLabProvider`, `BitbucketProvider` | Appels HTTP (adresse de base configurable pour l'auto-hébergé), pagination, conversion vers le modèle commun. |
-| `MetricsService` | Calcul des KPI et des métriques DORA par projet, cache 5 minutes. |
+| `MetricsService` | Calcul des KPI d'activité par projet. |
+| `DoraMetricsService` | Choix de la source de déploiement et calcul des métriques DORA, cache 5 minutes. |
 | `ProjectOwnerFilter` | Garantit que chaque requête ne touche que les projets de l'utilisateur connecté. |
 
 ### 3.4 Interface fournisseur
@@ -755,7 +756,7 @@ flowchart LR
     CACHE -- Oui --> RES[Réponse]
     CACHE -- Non --> SRC[Choisir la source de déploiement]
     SRC --> CALC[Calculer DF, CLT, CFR, FDRT, DRR]
-    CALC --> THR[Appliquer les seuils RG-12]
+    CALC --> THR[Appliquer les seuils RG-14]
     THR --> LVL[Classer Elite / High / Medium / Low]
     LVL --> PUT[Mettre en cache 5 min]
     PUT --> RES
@@ -793,11 +794,11 @@ flowchart TD
   "deploymentSource": "RELEASES",
   "metrics": [
     { "key": "deploymentFrequency", "value": 2.5, "unit": "per_week",
-      "basis": "PROXY", "level": "HIGH", "events": 11 },
-    { "key": "changeLeadTime", "value": 19.4, "unit": "hours", "p90": 52.0,
-      "basis": "PROXY", "level": "ELITE", "events": 23 },
+      "basis": "PROXY", "level": "HIGH", "events": 11, "required": 1, "reason": null },
+    { "key": "changeLeadTime", "value": 19.4, "unit": "hours",
+      "basis": "PROXY", "level": "ELITE", "events": 23, "required": 3, "reason": null },
     { "key": "changeFailureRate", "value": null, "unit": "percent",
-      "basis": "UNAVAILABLE", "reason": "Aucun pipeline CI détecté", "events": 0 }
+      "basis": "UNAVAILABLE", "level": null, "events": 0, "required": 5, "reason": "Aucun pipeline CI détecté" }
   ]
 }
 ```

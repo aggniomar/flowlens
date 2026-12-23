@@ -238,6 +238,7 @@ public sealed partial class SyncOrchestrator(
         var known = await db.Commits.Where(c => c.RepositoryId == repositoryId && shas.Contains(c.Sha)).ToDictionaryAsync(c => c.Sha, cancellationToken);
         foreach (var remote in batch.DistinctBy(c => c.Sha))
         {
+            var parents = remote.Parents is null ? null : string.Join(',', remote.Parents);
             if (known.TryGetValue(remote.Sha, out var stored))
             {
                 // Rows collected before merges were recognised still carry the merged branch's lines.
@@ -248,6 +249,8 @@ public sealed partial class SyncOrchestrator(
                     stored.Deletions = 0;
                 }
 
+                // Same for rows collected before the parents were stored.
+                stored.ParentShas = parents ?? stored.ParentShas;
                 continue;
             }
 
@@ -262,6 +265,7 @@ public sealed partial class SyncOrchestrator(
                 AuthorName = remote.AuthorName,
                 AuthoredAt = remote.AuthoredAt,
                 IsMerge = remote.IsMerge,
+                ParentShas = parents,
                 Additions = remote.IsMerge ? 0 : remote.Additions ?? stats?.Additions ?? 0,
                 Deletions = remote.IsMerge ? 0 : remote.Deletions ?? stats?.Deletions ?? 0,
                 OnDefaultBranch = true,

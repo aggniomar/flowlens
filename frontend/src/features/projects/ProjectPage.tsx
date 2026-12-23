@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { Alert } from '@/components/ui/alert'
@@ -13,8 +13,8 @@ import { isInProgress, syncApi, syncJobsQueryKey } from './syncApi'
 import { SyncProgress } from './SyncProgress'
 
 /** The dashboard and its charts (Recharts) are only downloaded when a project has data to show. */
-const ProjectActivity = lazy(() =>
-  import('./ProjectActivity').then((m) => ({ default: m.ProjectActivity })),
+const ProjectDashboard = lazy(() =>
+  import('./ProjectDashboard').then((m) => ({ default: m.ProjectDashboard })),
 )
 
 /** While an analysis runs, the page asks for its progress every 2 seconds. */
@@ -22,7 +22,7 @@ const pollInterval = 2_000
 
 /**
  * A project's page: its state, the last analysis with its progress, "Resynchroniser" (EF-32, EF-35)
- * and, once a first analysis is done, the activity dashboard (EF-38, EF-39).
+ * and, once a first analysis is done, the DORA metrics and the activity (EF-37 to EF-39).
  */
 export function ProjectPage() {
   const { id = '' } = useParams()
@@ -43,6 +43,15 @@ export function ProjectPage() {
     queryFn: () => projectsApi.get(id),
     refetchInterval: running ? pollInterval : false,
   })
+
+  // The polling stops with the analysis, maybe before the project's new state and date were read: ask one last time.
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    if (wasRunning.current && !running) {
+      void queryClient.invalidateQueries({ queryKey: projectsQueryKey })
+    }
+    wasRunning.current = running
+  }, [running, queryClient])
 
   const resync = useMutation({
     mutationFn: () => syncApi.start(id),
@@ -123,7 +132,7 @@ export function ProjectPage() {
         <Suspense
           fallback={<p className="text-sm text-muted-foreground">Chargement des indicateurs…</p>}
         >
-          <ProjectActivity projectId={p.id} />
+          <ProjectDashboard projectId={p.id} lastSyncAt={p.lastSyncAt} />
         </Suspense>
       )}
 

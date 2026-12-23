@@ -1,5 +1,10 @@
 import { apiFetch } from '@/api/client'
-import type { ActivityMetricsResponse, TimeseriesResponse } from '@/api/types'
+import type {
+  ActivityMetricsResponse,
+  DoraMetric,
+  DoraMetricsResponse,
+  TimeseriesResponse,
+} from '@/api/types'
 
 export type PeriodPreset = '7' | '30' | '90' | 'all' | 'custom'
 
@@ -27,8 +32,9 @@ export function periodQuery(period: Period, now = new Date()): string {
   return query ? `?${query}` : ''
 }
 
-export const metricsQueryKey = (projectId: string, period: Period) =>
-  ['metrics', projectId, period.preset, period.from, period.to] as const
+/** The date of the last analysis is part of the key: a new analysis reloads the metrics. */
+export const metricsQueryKey = (projectId: string, period: Period, lastSyncAt: string) =>
+  ['metrics', projectId, period.preset, period.from, period.to, lastSyncAt] as const
 
 /** The browser's time zone (e.g. "Africa/Casablanca"), so the heatmap shows the viewer's hours. */
 export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -41,6 +47,8 @@ export const metricsApi = {
       `/projects/${projectId}/metrics/activity${query ? `${query}&` : '?'}${timeZone}`,
     )
   },
+  dora: (projectId: string, period: Period) =>
+    apiFetch<DoraMetricsResponse>(`/projects/${projectId}/metrics/dora${periodQuery(period)}`),
   timeseries: (projectId: string, period: Period) =>
     apiFetch<TimeseriesResponse>(`/projects/${projectId}/metrics/timeseries${periodQuery(period)}`),
 }
@@ -58,6 +66,17 @@ export function formatHours(hours: number | null): string {
 /** A percentage, or "—" without data. */
 export function formatPercent(value: number | null): string {
   return value === null ? '—' : `${decimal(value)} %`
+}
+
+/** The value of a DORA metric. One that cannot be computed is never shown as 0 (RG-15). */
+export function formatMetric({ value, unit, basis }: DoraMetric): string {
+  if (value === null) return basis === 'INSUFFICIENT_DATA' ? 'Données insuffisantes' : 'N/A'
+  if (unit === 'hours') return formatHours(value)
+  if (unit === 'percent') return formatPercent(value)
+  if (value >= 1) return `${decimal(value)} / semaine`
+  // Less than one a week reads better per month: "0,038 / semaine" says little.
+  const perMonth = (value * 30) / 7
+  return perMonth < 0.1 ? '< 0,1 / mois' : `${decimal(perMonth)} / mois`
 }
 
 export { decimal as formatNumber }

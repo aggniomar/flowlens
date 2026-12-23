@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import type { ProjectResponse } from '@/api/types'
+import type { DoraMetric, DoraMetricsResponse, ProjectResponse } from '@/api/types'
 import { AuthContext, type AuthContextValue } from '@/features/auth/authContext'
 
 const auth: AuthContextValue = {
@@ -39,6 +39,68 @@ export function jsonResponse(body: unknown, status = 200) {
     status,
     headers: { 'Content-Type': 'application/json' },
   })
+}
+
+export function aDoraMetric(overrides: Partial<DoraMetric> = {}): DoraMetric {
+  return {
+    key: 'changeLeadTime',
+    value: 6,
+    unit: 'hours',
+    basis: 'DIRECT',
+    level: 'ELITE',
+    events: 12,
+    required: 3,
+    reason: null,
+    ...overrides,
+  }
+}
+
+/** One of each case: direct, insufficient, unavailable and proxy. */
+export function doraMetrics(overrides: Partial<DoraMetricsResponse> = {}): DoraMetricsResponse {
+  return {
+    projectId: 'p1',
+    from: null,
+    to: '2026-12-15T12:00:00Z',
+    deploymentSource: 'DEPLOYMENTS',
+    metrics: [
+      aDoraMetric({
+        key: 'deploymentFrequency',
+        value: 1.4,
+        unit: 'per_week',
+        level: 'HIGH',
+        events: 2,
+        required: 1,
+      }),
+      aDoraMetric(),
+      aDoraMetric({
+        key: 'changeFailureRate',
+        value: null,
+        unit: 'percent',
+        basis: 'INSUFFICIENT_DATA',
+        level: null,
+        events: 2,
+        required: 5,
+      }),
+      aDoraMetric({
+        key: 'failedDeploymentRecoveryTime',
+        value: null,
+        basis: 'UNAVAILABLE',
+        level: null,
+        events: 0,
+        reason: 'Aucun échec sur la période',
+      }),
+      aDoraMetric({
+        key: 'deploymentReworkRate',
+        value: 0,
+        unit: 'percent',
+        basis: 'PROXY',
+        level: null,
+        events: 9,
+        required: 5,
+      }),
+    ],
+    ...overrides,
+  }
 }
 
 export function aProject(overrides: Partial<ProjectResponse> = {}): ProjectResponse {

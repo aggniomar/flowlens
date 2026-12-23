@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { ChurnChart, CommitHeatmap, CommitsPerWeekChart } from './ActivityCharts'
 import { KpiCard } from './KpiCard'
@@ -11,7 +10,6 @@ import {
   metricsQueryKey,
   type Period,
 } from './metricsApi'
-import { PeriodPicker } from './PeriodPicker'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -23,25 +21,28 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 /** The "Activité" dashboard of a project (EF-38, EF-39): KPI cards and charts for a chosen period. */
-export function ProjectActivity({ projectId }: { projectId: string }) {
-  const [period, setPeriod] = useState<Period>({ preset: '30', from: '', to: '' })
-
+export function ProjectActivity({
+  projectId,
+  period,
+  lastSyncAt,
+}: {
+  projectId: string
+  period: Period
+  lastSyncAt: string
+}) {
   const activity = useQuery({
-    queryKey: [...metricsQueryKey(projectId, period), 'activity'],
+    queryKey: [...metricsQueryKey(projectId, period, lastSyncAt), 'activity'],
     queryFn: () => metricsApi.activity(projectId, period),
   })
   const series = useQuery({
-    queryKey: [...metricsQueryKey(projectId, period), 'timeseries'],
+    queryKey: [...metricsQueryKey(projectId, period, lastSyncAt), 'timeseries'],
     queryFn: () => metricsApi.timeseries(projectId, period),
   })
 
   const k = activity.data
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Activité</h2>
-        <PeriodPicker value={period} onChange={setPeriod} />
-      </div>
+      <h2 className="text-xl font-semibold">Activité</h2>
 
       {activity.isError || series.isError ? (
         <Alert variant="error">Les indicateurs n’ont pas pu être chargés.</Alert>
