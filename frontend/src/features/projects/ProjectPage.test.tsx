@@ -104,6 +104,8 @@ describe('ProjectPage', () => {
         return jsonResponse(doraMetrics())
       }
       if (url.includes('/metrics/')) return jsonResponse({ title: 'not tested here' }, 500)
+      // Slower than the jobs: the page learns that the analysis is over before it asks for the project again.
+      await new Promise((resolve) => setTimeout(resolve, 200))
       return jsonResponse(
         aProject({
           id: 'p1',

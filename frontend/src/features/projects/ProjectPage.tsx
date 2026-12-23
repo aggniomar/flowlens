@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { Alert } from '@/components/ui/alert'
@@ -43,6 +43,15 @@ export function ProjectPage() {
     queryFn: () => projectsApi.get(id),
     refetchInterval: running ? pollInterval : false,
   })
+
+  // The polling stops with the analysis, maybe before the project's new state and date were read: ask one last time.
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    if (wasRunning.current && !running) {
+      void queryClient.invalidateQueries({ queryKey: projectsQueryKey })
+    }
+    wasRunning.current = running
+  }, [running, queryClient])
 
   const resync = useMutation({
     mutationFn: () => syncApi.start(id),
