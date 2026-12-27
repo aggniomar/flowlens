@@ -450,3 +450,42 @@
 **Vérifications** : 198 tests unitaires, 97 d'intégration, 61 du site ; lint, formats et builds verts. Carte « Mes projets » regardée dans le navigateur (ordinateur et taille mobile) avec les données de notre dépôt : 1,3 / semaine, « Données insuffisantes ». Relecture faite par l'auteur du code, pas par une autre personne.
 
 **Prochaines étapes** : commits des tâches 6 et 7 par l'utilisateur, push, PR, puis « Resynchroniser » une fois par projet en ligne ; ensuite PDF des métriques DORA, puis 3.2.
+
+### 2026-12-23 14:43 — Guide PDF des métriques DORA et nettoyage des documents
+
+**Ce qui a été fait**
+- `09-guide-dora.pdf` (en anglais) : chaque métrique avec un exemple chiffré, la comparaison de deux méthodes, le code réel et ses limites, puis les questions probables du jury.
+- `02-projet-detaille.md` : déploiement, CI/CD, configuration et arborescence décrivent ce qui existe (Azure App Service, une seule image) au lieu du serveur Nginx/SSH prévu. Commandes locales gardées dans le README seulement.
+- Cases en retard cochées après vérification (règles de `main` lues sur GitHub), `deploy.sh` abandonné, README du site réécrit, oxlint à la place d'ESLint dans les guides.
+- `phase-0-recap.md` supprimé : ses deux informations uniques (`System.Text.Json`, fins de ligne LF) sont dans le journal des décisions. Le fichier reste lisible dans l'historique Git.
+
+**Vérifications** : extraits de code copiés des fichiers par un script, pages du PDF regardées, liens internes des documents contrôlés. Délai de livraison de notre dépôt calculé avec Git : médiane de 0,9 h sur 11 commits ; à comparer avec le site après « Resynchroniser ».
+
+**Prochaines étapes** : commit et PR (branche `docs/dora-guide`), puis 3.2 Webhooks.
+
+### 2026-12-25 01:38 — Terraform et trois environnements : plan proposé
+
+**Demande de l'encadrant** : ajouter Terraform et trois environnements (test, pré-production, production).
+
+**Ce qui a été fait** : plan écrit dans [`10-plan-terraform.md`](10-plan-terraform.md) (cinq étapes, coûts, risques, retour en arrière). Rien n'est installé, créé ni modifié en ligne.
+
+**Constat** : l'offre gratuite de Neon couvre environ 400 heures d'activité par mois à la taille minimale. Consommation réelle de la base en ligne à vérifier dans **Usage**.
+
+**Prochaines étapes** : accord sur le plan (un plan B1 partagé ou trois, date de début), puis étape 1.
+
+### 2026-12-27 02:36 — 3.3 Bitbucket Cloud : étude de faisabilité (aucun code)
+
+**Question** : quelle difficulté pour ajouter Bitbucket avec les mêmes règles que GitHub et GitLab ?
+
+**Constat** : difficulté moyenne. Déjà en place : lien reconnu, détection public/privé, badge, guide de jeton. Manque : `BitbucketProvider`. Les formules des indicateurs ne changent pas.
+
+**Vérifié sur l'API réelle (dépôts publics d'Atlassian)**
+- Tickets : API supprimée par Atlassian (réponse 410). `GetIssuesAsync` doit rendre une liste vide sans appel ; retirer « Issues » du guide de jeton.
+- Page suivante : dans le corps JSON (`next`), pas dans un en-tête ; petite adaptation de `GitProviderBase`.
+- PR : pas de date de fusion dans la liste ; elle est dans `/activity`, avec les approbations.
+- Lignes modifiées : un appel `diffstat` par commit.
+- Déploiements : aucun filtre par date documenté. Aucun exemple réel trouvé : à essayer sur un dépôt à nous.
+
+**Point à régler** : sans jeton, 60 requêtes par heure. Les commits sont enregistrés par lots de 100, donc un dépôt de plus de 60 commits environ ne finirait jamais. Solution proposée : un jeton de plateforme, comme pour GitHub.
+
+**Prochaines étapes** : choisir l'ordre entre Terraform (plan en attente d'accord) et Bitbucket.

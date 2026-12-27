@@ -5,8 +5,8 @@
 **État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). CD vérifié ; inscription, e-mail et analyse de notre dépôt testés par l'utilisateur.
 
 **À faire, dans l'ordre**
-1. 3.1 Métriques DORA : terminée sur `feat/3-1-dora`. Commits des tâches 6 (`feat: show deployment frequency and lead time on project cards`) et 7 (`docs: document the DORA metrics`) à faire par l'utilisateur, puis push. Ouvrir et fusionner la PR, puis « Resynchroniser » une fois par projet en ligne.
-2. PDF demandé par l'utilisateur : chaque métrique DORA et son code, avec des exemples simples.
+1. 3.1 Métriques DORA : fusionnée et en ligne (PR 30). Cliquer sur « Resynchroniser » une fois par projet en ligne, puis vérifier les cartes (délai de livraison attendu : « < 1 h »).
+2. Guide PDF `docs/09-guide-dora.pdf`, nettoyage des documents et plan Terraform : sur la branche `docs/dora-guide`, push et PR à faire par l'utilisateur. Terraform et les trois environnements (`docs/10-plan-terraform.md`, demande de l'encadrant) : en attente d'accord, ne rien commencer.
 3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags `v0.2.0` et `v1.0.0`.
 
 **Échéance** : démonstration finale le 26/12/2026.

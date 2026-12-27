@@ -114,14 +114,14 @@ La colonne `PROCESSOR` indique par exemple `35%/65% CPU/GPU`. Plus la part GPU e
 
 ## 5. Installer les règles du projet (`.clinerules`)
 
-Le fichier [`clinerules-flowlens.md`](clinerules-flowlens.md) contient tout ce que l'assistant doit savoir sur FlowLens : la pile, l'architecture, les conventions et la règle « une case de la checklist à la fois ».
+Le fichier [`.clinerules/flowlens.md`](../.clinerules/flowlens.md) contient tout ce que l'assistant doit savoir sur FlowLens : la pile, l'architecture, les conventions et la règle « une case de la checklist à la fois ».
 
 Une fois le dépôt `flowlens` créé :
 
 ```text
 flowlens/
 ├── .clinerules/
-│   └── flowlens.md        ← copie de clinerules-flowlens.md
+│   └── flowlens.md        ← règles du projet
 └── docs/
     ├── 01-cahier-des-charges.md
     ├── 02-projet-detaille.md
