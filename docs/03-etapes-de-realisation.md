@@ -489,3 +489,24 @@
 **Point à régler** : sans jeton, 60 requêtes par heure. Les commits sont enregistrés par lots de 100, donc un dépôt de plus de 60 commits environ ne finirait jamais. Solution proposée : un jeton de plateforme, comme pour GitHub.
 
 **Prochaines étapes** : choisir l'ordre entre Terraform (plan en attente d'accord) et Bitbucket.
+
+### 2026-12-27 02:44 — Messages du site : courriers indésirables et Bitbucket
+
+**Ce qui a été fait**
+- Page « Vérifiez votre boîte mail » : encadré qui demande de regarder dans les courriers indésirables (spam).
+- Accueil : GitHub et GitLab affichés comme disponibles, Bitbucket avec l'étiquette « Bientôt disponible ». Même correction dans « Mes projets » quand la liste est vide.
+- Documents en attente enregistrés sur la branche `docs/dora-guide`.
+
+**Vérifications** : 63 tests du site verts, lint, formats et build verts ; accueil et page e-mail regardés dans le navigateur (ordinateur et mobile). Au premier passage, lancé en même temps que les autres contrôles, « reloads the metrics when an analysis ends » a échoué (test sensible au temps), puis réussi seul.
+
+**Reste** : même rappel sur « Mot de passe oublié » ; un lien Bitbucket privé demande encore un jeton avant d'être refusé.
+
+### 2026-12-27 02:51 — Messages du site : les deux points restants
+
+**Ce qui a été fait**
+- « Mot de passe oublié » : rappel de regarder dans les courriers indésirables après la demande du lien.
+- Lien Bitbucket collé dans « Nouveau projet » : « Bitbucket sera bientôt disponible » s'affiche tout de suite, sans demander de jeton.
+
+**Vérifications** : 66 tests du site, lint, formats et build verts. Ces deux messages sont vérifiés par les tests, pas regardés dans le navigateur.
+
+**Prochaines étapes** : PR de `docs/dora-guide` ouverte et fusionnée par l'utilisateur, puis vérifier le site en ligne.

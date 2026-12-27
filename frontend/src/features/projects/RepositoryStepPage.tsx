@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { FormField } from '@/components/form/FormField'
+import { Alert } from '@/components/ui/alert'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AddRepositoryPanel } from './AddRepositoryPanel'
@@ -37,13 +38,15 @@ export function RepositoryStepPage() {
     staleTime: 60_000,
   })
   const result = detection.data
+  // The link is recognised, but the API has no adapter for it yet: no token is asked for nothing.
+  const comingSoon = result?.provider === 'Bitbucket'
   const isChecking = url.trim().length > 0 && (url.trim() !== link || detection.isFetching)
 
   return (
     <section className="mx-auto flex max-w-xl flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Nouveau projet</h1>
-        <WizardSteps current={result?.tokenRequired ? 2 : 1} />
+        <WizardSteps current={result?.tokenRequired && !comingSoon ? 2 : 1} />
       </div>
 
       <FormField
@@ -96,7 +99,13 @@ export function RepositoryStepPage() {
             </p>
           )}
 
-          <AddRepositoryPanel projectId={id} url={link} detection={result} />
+          {comingSoon ? (
+            <Alert>
+              Bitbucket sera bientôt disponible. Pour l’instant, utilisez un dépôt GitHub ou GitLab.
+            </Alert>
+          ) : (
+            <AddRepositoryPanel projectId={id} url={link} detection={result} />
+          )}
         </div>
       )}
 

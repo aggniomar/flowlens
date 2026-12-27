@@ -171,4 +171,27 @@ describe('RepositoryStepPage', () => {
 
     expect(await screen.findByText('Hébergeur non reconnu.')).toBeInTheDocument()
   })
+
+  it.each([true, false])(
+    'says at once that Bitbucket is coming soon, without asking for a token (public: %s)',
+    async (isPublic) => {
+      mockApi({
+        provider: 'Bitbucket',
+        isSelfHosted: false,
+        host: 'bitbucket.org',
+        path: 'acme/app',
+        webUrl: 'https://bitbucket.org/acme/app',
+        isPublic,
+        tokenRequired: !isPublic,
+        defaultBranch: null,
+      })
+      renderPage()
+
+      await userEvent.type(screen.getByLabelText('Lien du dépôt'), 'https://bitbucket.org/acme/app')
+
+      expect(await screen.findByText(/Bitbucket sera bientôt disponible/)).toBeInTheDocument()
+      expect(screen.queryByLabelText('Jeton d’accès')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Ajouter le dépôt/ })).not.toBeInTheDocument()
+    },
+  )
 })
