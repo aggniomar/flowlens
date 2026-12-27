@@ -42,6 +42,10 @@ export function ForgotPasswordPage() {
       {message ? (
         <div className="flex flex-col gap-4">
           <Alert variant="success">{message}</Alert>
+          <p className="text-sm text-muted-foreground">
+            Pensez à regarder dans vos courriers indésirables (spam) : l&apos;e-mail y arrive
+            souvent.
+          </p>
           <Link to="/login" className="text-sm underline">
             Retour à la connexion
           </Link>

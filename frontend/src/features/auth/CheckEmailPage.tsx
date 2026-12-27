@@ -52,9 +52,12 @@ export function CheckEmailPage() {
       }
     >
       <div className="flex flex-col gap-4">
+        <Alert>
+          <strong>Pensez à regarder dans vos courriers indésirables (spam)</strong> : l&apos;e-mail
+          de confirmation y arrive souvent.
+        </Alert>
         <p className="text-sm text-muted-foreground">
-          Vous ne trouvez pas l&apos;e-mail ? Vérifiez vos courriers indésirables ou demandez un
-          nouveau lien.
+          Toujours rien après quelques minutes ? Demandez un nouveau lien.
         </p>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="resend-email">E-mail</Label>

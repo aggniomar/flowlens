@@ -32,8 +32,8 @@ Tu es l'assistant de développement d'un binôme d'étudiants (projet de fin d'a
 - Frontend : **React 19 + TypeScript + Vite**, React Router, TanStack Query, React Hook Form + Zod, Tailwind CSS + shadcn/ui, Recharts.
 - Base de données : **PostgreSQL 16**.
 - Tests : xUnit, FluentAssertions, NSubstitute, WireMock.Net, Testcontainers ; Vitest + Testing Library.
-- CI/CD : GitHub Actions (`ci.yml`, `security.yml`, `cd.yml`), images dans GHCR, déploiement SSH **sans Docker Compose** (`deploy/deploy.sh`).
-- DevSecOps : Dependabot, Gitleaks, CodeQL, SonarQube Cloud, Trivy.
+- CI/CD : GitHub Actions (`ci.yml`, `security.yml`, `cd.yml`), une image dans GHCR, déployée sur Azure App Service, **sans Docker Compose**.
+- DevSecOps : Dependabot, Gitleaks ; prévus : CodeQL, SonarQube Cloud, Trivy.
 
 ## Architecture backend (Clean Architecture)
 
@@ -58,7 +58,7 @@ frontend/src/
 ## Conventions de code
 
 - C# : nullable activé, `async`/`await` avec `CancellationToken`, noms en anglais, `dotnet format` sans erreur. Une classe par fichier.
-- TypeScript : `strict: true`, composants fonctionnels, ESLint + Prettier.
+- TypeScript : `strict: true`, composants fonctionnels, oxlint + Prettier.
 - Dates stockées en UTC. Médianes (pas moyennes) pour les durées. Une métrique non calculable vaut `null` avec un motif, **jamais 0**.
 - Toute nouvelle logique a ses tests (en priorité : détecteur de lien, formules de métriques, vérification des signatures de webhook).
 - N'ajoute pas de paquet NuGet/npm sans le dire et sans vérifier qu'il existe vraiment. N'invente pas de versions.

@@ -2,6 +2,8 @@
 
 FlowLens est une application web d'analyse de dépôts Git. L'utilisateur crée un projet, colle le lien de son dépôt (GitHub, GitLab, Bitbucket ou instance auto-hébergée) et obtient les **5 métriques DORA** ainsi que des KPI d'activité (commits, contributeurs, PR/MR, CI, tickets).
 
+**En ligne** : <https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net>. GitHub et GitLab fonctionnent ; Bitbucket et les instances auto-hébergées sont prévus.
+
 > Projet de fin d'année (PFA), réalisé en binôme.
 
 ## Pile technique
@@ -12,7 +14,7 @@ FlowLens est une application web d'analyse de dépôts Git. L'utilisateur crée 
 | Frontend | React + TypeScript + Vite, Tailwind CSS, shadcn/ui, TanStack Query, Recharts |
 | Base de données | PostgreSQL 16 |
 | CI/CD | GitHub Actions, images GHCR, déploiement sur Azure App Service |
-| DevSecOps | Dependabot, Gitleaks, CodeQL, SonarQube Cloud, Trivy |
+| DevSecOps | Dependabot, Gitleaks ; prévus : CodeQL, SonarQube Cloud, Trivy |
 
 ## Structure du dépôt
 
@@ -34,6 +36,8 @@ Dockerfile   image unique (site + API)
 - [Guide de l'assistant IA local](docs/04-guide-llm-local.md)
 - [Guide des indicateurs](docs/05-indicateurs.md)
 - [Guide de mise en ligne](docs/06-deploiement.md)
+- [Conception des métriques DORA](docs/07-conception-dora.md) et [plan de réalisation](docs/08-plan-dora.md)
+- [Guide PDF des métriques DORA](docs/09-guide-dora.pdf) (en anglais)
 
 ## Démarrage local
 

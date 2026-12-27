@@ -12,7 +12,7 @@
 | Champ | Valeur |
 |---|---|
 | Phase en cours | Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé (3.1 faite ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
-| Dernière tâche terminée | 3.1 Métriques DORA (branche `feat/3-1-dora`, PR à ouvrir) |
+| Dernière tâche terminée | 3.1 Métriques DORA ([PR 30](https://github.com/aggniomar/flowlens/pull/30), en ligne) ; guide PDF [`09-guide-dora.pdf`](09-guide-dora.pdf) |
 | Prochaine tâche | 3.2 Webhooks |
 | Blocages | — |
 | Dernière mise à jour | 23/12/2026 |
@@ -40,7 +40,7 @@
 ### 0.1 Organisation et dépôt
 - [ ] 🎯 A+B — Créer le dépôt GitHub `flowlens` (public **[HYP]**, pour CodeQL et SonarQube Cloud gratuits), inviter le coéquipier.
 - [x] 🎯 B — Ajouter `README.md`, `.gitignore` (VisualStudio + Node), `LICENSE`, dossier `docs/` avec les documents du projet, et le fichier `.clinerules` fourni à la racine.
-- [ ] 🎯 B — Protéger `main` : PR obligatoire, 1 approbation, pas de push forcé (les contrôles obligatoires seront ajoutés au fur et à mesure).
+- [x] 🎯 B — Protéger `main` : PR obligatoire, pas de push forcé. *(Aucune approbation exigée par la règle GitHub.)*
 - [x] B — Ajouter `.github/pull_request_template.md` et la convention Conventional Commits dans le README.
 - [ ] A+B — Créer un tableau GitHub Projects (optionnel) ou se contenter de ce fichier.
 - [ ] 🎯 B — Activer dans *Settings → Code security* : Dependabot alerts, Secret scanning, Push protection.
@@ -61,10 +61,10 @@
 
 ### 0.4 CI et sécurité de base
 - [x] 🎯 B — Écrire `.github/workflows/ci.yml` (jobs backend et frontend, voir dossier technique §12.3).
-- [x] 🎯 B — Écrire `.github/dependabot.yml` (nuget, npm, github-actions, docker ; hebdomadaire). *(docker commenté jusqu'aux Dockerfile de la Phase 4.)*
+- [x] 🎯 B — Écrire `.github/dependabot.yml` (nuget, npm, github-actions, docker ; hebdomadaire).
 - [x] 🎯 B — Écrire `.github/workflows/security.yml` avec le job Gitleaks (les autres jobs viennent en Phase 4, mais activer tôt permet de corriger au fil de l'eau).
-- [ ] 🎯 B — Ajouter `CI / backend`, `CI / frontend`, `Security / gitleaks` comme contrôles obligatoires sur `main`. *(réglage GitHub à faire à la main : Settings → Rules → Rulesets ; ajouter aussi `CI / commit-messages`.)*
-- [ ] A+B — Première PR fusionnée avec pipeline vert. ✅ *Fin de la Phase 0.* *(branche `chore/commit-message-guard` poussée : ouvrir la PR et la fusionner.)*
+- [x] 🎯 B — Ajouter `backend`, `frontend`, `gitleaks` et `commit-messages` comme contrôles obligatoires sur `main`. *(Vérifié le 23/12.)*
+- [x] A+B — Première PR fusionnée avec pipeline vert. ✅ *Fin de la Phase 0.*
 
 ---
 
@@ -217,12 +217,10 @@
 - [ ] ⭐ B — OWASP ZAP baseline après déploiement staging, SBOM CycloneDX, signature Cosign.
 
 ### 4.2 Livraison continue
-> 22/12 : `cd.yml` est écrit ; la partie image → essai → GHCR fonctionne, le déploiement vers Azure fonctionne depuis le 23/12 ; Trivy reste à ajouter. Azure App Service remplace les serveurs, donc `deploy.sh`, Nginx et les secrets SSH ne sont plus nécessaires.
-- [ ] 🎯 B — Écrire `cd.yml` : build images → Trivy → push GHCR (sur `main` et tags `v*`).
-- [ ] 🎯 B — Écrire `deploy/deploy.sh` (sans Docker Compose) et `deploy/nginx-site.conf`.
-- [ ] 🎯 B — Tester `deploy.sh` sur une VM locale (ou WSL) en attendant les serveurs.
-- [ ] B — Créer les environnements GitHub `staging` et `production` (approbation manuelle sur production), secrets SSH.
-- [ ] B — Dès réception des serveurs : installer Docker, Nginx, certbot, PostgreSQL ; activer les jobs de déploiement.
+> En service depuis le 23/12. Guide : [`06-deploiement.md`](06-deploiement.md).
+- [x] 🎯 B — Écrire `cd.yml` : image → essai → GHCR → Azure App Service → vérification de la version en ligne. *(Trivy : étape 4.1.)*
+- [x] B — Environnement GitHub `production`. *(Pas de `staging` : un seul site Azure.)*
+- ~~`deploy.sh`, Nginx, certbot et secrets SSH~~ : abandonnés, Azure App Service remplace les serveurs.
 
 ### 4.3 Qualité et finitions
 - [ ] 🎯 A — Couverture du moteur de métriques ≥ 80 %.
@@ -271,6 +269,7 @@
 | 13/12/2026 | Invitations et partage par entreprise supprimés. |
 | 13/12/2026 | Produit renommé **FlowLens** (dépôt `flowlens`). |
 | 13/12/2026 | Frontend : React 19 + TypeScript 7 + Vite 8 (versions actuelles du modèle Vite) ; linter oxlint au lieu d'ESLint (typescript-eslint incompatible avec TS 7) ; FluentAssertions 7.x (licence Apache 2.0, la v8 est sous licence commerciale). |
+| 13/12/2026 | `System.Text.Json` 11.0.1 référencé directement dans l'API : corrige une vulnérabilité connue apportée par Serilog. Fins de ligne LF forcées (`.gitattributes`) pour que Windows et la CI Linux soient d'accord. |
 | 13/12/2026 | MVP : GitHub, GitLab, Bitbucket Cloud, GitLab auto-hébergé, GitHub Enterprise Server. Bonus : Azure DevOps, Bitbucket Data Center, Gitea. |
 | 16/12/2026 | Calcul des KPI en mémoire sur les lignes de la période (après filtre par dépôt) plutôt qu'en SQL : plus simple, testable avec la base InMemory, assez rapide pour le MVP. |
 | 16/12/2026 | Médianes plutôt que moyennes pour les durées (temps de cycle, revue, résolution, CI) : une PR restée ouverte des mois ne fausse pas l'indicateur. Arrondi à 1 décimale, `null` sans données. |
@@ -451,3 +450,63 @@
 **Vérifications** : 198 tests unitaires, 97 d'intégration, 61 du site ; lint, formats et builds verts. Carte « Mes projets » regardée dans le navigateur (ordinateur et taille mobile) avec les données de notre dépôt : 1,3 / semaine, « Données insuffisantes ». Relecture faite par l'auteur du code, pas par une autre personne.
 
 **Prochaines étapes** : commits des tâches 6 et 7 par l'utilisateur, push, PR, puis « Resynchroniser » une fois par projet en ligne ; ensuite PDF des métriques DORA, puis 3.2.
+
+### 2026-12-23 14:43 — Guide PDF des métriques DORA et nettoyage des documents
+
+**Ce qui a été fait**
+- `09-guide-dora.pdf` (en anglais) : chaque métrique avec un exemple chiffré, la comparaison de deux méthodes, le code réel et ses limites, puis les questions probables du jury.
+- `02-projet-detaille.md` : déploiement, CI/CD, configuration et arborescence décrivent ce qui existe (Azure App Service, une seule image) au lieu du serveur Nginx/SSH prévu. Commandes locales gardées dans le README seulement.
+- Cases en retard cochées après vérification (règles de `main` lues sur GitHub), `deploy.sh` abandonné, README du site réécrit, oxlint à la place d'ESLint dans les guides.
+- `phase-0-recap.md` supprimé : ses deux informations uniques (`System.Text.Json`, fins de ligne LF) sont dans le journal des décisions. Le fichier reste lisible dans l'historique Git.
+
+**Vérifications** : extraits de code copiés des fichiers par un script, pages du PDF regardées, liens internes des documents contrôlés. Délai de livraison de notre dépôt calculé avec Git : médiane de 0,9 h sur 11 commits ; à comparer avec le site après « Resynchroniser ».
+
+**Prochaines étapes** : commit et PR (branche `docs/dora-guide`), puis 3.2 Webhooks.
+
+### 2026-12-25 01:38 — Terraform et trois environnements : plan proposé
+
+**Demande de l'encadrant** : ajouter Terraform et trois environnements (test, pré-production, production).
+
+**Ce qui a été fait** : plan écrit dans [`10-plan-terraform.md`](10-plan-terraform.md) (cinq étapes, coûts, risques, retour en arrière). Rien n'est installé, créé ni modifié en ligne.
+
+**Constat** : l'offre gratuite de Neon couvre environ 400 heures d'activité par mois à la taille minimale. Consommation réelle de la base en ligne à vérifier dans **Usage**.
+
+**Prochaines étapes** : accord sur le plan (un plan B1 partagé ou trois, date de début), puis étape 1.
+
+### 2026-12-27 02:36 — 3.3 Bitbucket Cloud : étude de faisabilité (aucun code)
+
+**Question** : quelle difficulté pour ajouter Bitbucket avec les mêmes règles que GitHub et GitLab ?
+
+**Constat** : difficulté moyenne. Déjà en place : lien reconnu, détection public/privé, badge, guide de jeton. Manque : `BitbucketProvider`. Les formules des indicateurs ne changent pas.
+
+**Vérifié sur l'API réelle (dépôts publics d'Atlassian)**
+- Tickets : API supprimée par Atlassian (réponse 410). `GetIssuesAsync` doit rendre une liste vide sans appel ; retirer « Issues » du guide de jeton.
+- Page suivante : dans le corps JSON (`next`), pas dans un en-tête ; petite adaptation de `GitProviderBase`.
+- PR : pas de date de fusion dans la liste ; elle est dans `/activity`, avec les approbations.
+- Lignes modifiées : un appel `diffstat` par commit.
+- Déploiements : aucun filtre par date documenté. Aucun exemple réel trouvé : à essayer sur un dépôt à nous.
+
+**Point à régler** : sans jeton, 60 requêtes par heure. Les commits sont enregistrés par lots de 100, donc un dépôt de plus de 60 commits environ ne finirait jamais. Solution proposée : un jeton de plateforme, comme pour GitHub.
+
+**Prochaines étapes** : choisir l'ordre entre Terraform (plan en attente d'accord) et Bitbucket.
+
+### 2026-12-27 02:44 — Messages du site : courriers indésirables et Bitbucket
+
+**Ce qui a été fait**
+- Page « Vérifiez votre boîte mail » : encadré qui demande de regarder dans les courriers indésirables (spam).
+- Accueil : GitHub et GitLab affichés comme disponibles, Bitbucket avec l'étiquette « Bientôt disponible ». Même correction dans « Mes projets » quand la liste est vide.
+- Documents en attente enregistrés sur la branche `docs/dora-guide`.
+
+**Vérifications** : 63 tests du site verts, lint, formats et build verts ; accueil et page e-mail regardés dans le navigateur (ordinateur et mobile). Au premier passage, lancé en même temps que les autres contrôles, « reloads the metrics when an analysis ends » a échoué (test sensible au temps), puis réussi seul.
+
+**Reste** : même rappel sur « Mot de passe oublié » ; un lien Bitbucket privé demande encore un jeton avant d'être refusé.
+
+### 2026-12-27 02:51 — Messages du site : les deux points restants
+
+**Ce qui a été fait**
+- « Mot de passe oublié » : rappel de regarder dans les courriers indésirables après la demande du lien.
+- Lien Bitbucket collé dans « Nouveau projet » : « Bitbucket sera bientôt disponible » s'affiche tout de suite, sans demander de jeton.
+
+**Vérifications** : 66 tests du site, lint, formats et build verts. Ces deux messages sont vérifiés par les tests, pas regardés dans le navigateur.
+
+**Prochaines étapes** : PR de `docs/dora-guide` ouverte et fusionnée par l'utilisateur, puis vérifier le site en ligne.

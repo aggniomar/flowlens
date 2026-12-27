@@ -36,8 +36,9 @@ export function ProjectsPage() {
           <FolderGit2 className="size-10 text-muted-foreground" aria-hidden />
           <h2 className="text-lg font-medium">Aucun projet, créez-en un</h2>
           <p className="max-w-md text-sm text-muted-foreground">
-            Un projet contient le lien d&apos;un dépôt GitHub, GitLab ou Bitbucket. FlowLens en
-            calculera les métriques DORA et les indicateurs d&apos;activité.
+            Un projet contient le lien d&apos;un dépôt GitHub ou GitLab (Bitbucket : bientôt
+            disponible). FlowLens en calculera les métriques DORA et les indicateurs
+            d&apos;activité.
           </p>
         </div>
       )}

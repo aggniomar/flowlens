@@ -104,7 +104,7 @@ git rev-list --count origin/main
 
 ## 9. Métriques DORA
 
-Les raisons de chaque choix sont dans la [conception](07-conception-dora.md).
+Les raisons de chaque choix sont dans la [conception](07-conception-dora.md). Pour apprendre chaque métrique avec des exemples et son code : [guide PDF](09-guide-dora.pdf) (en anglais).
 
 ### D'où viennent les chiffres
 

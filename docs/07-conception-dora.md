@@ -1,6 +1,6 @@
 # FlowLens — Conception de l'étape 3.1 : métriques DORA
 
-> Statut : **validé** par l'utilisateur le 23/12/2026. Ce document dit *quoi* construire et *pourquoi* ; le plan est dans [`08-plan-dora.md`](08-plan-dora.md).
+> Statut : **réalisé** le 23/12/2026. Ce document dit *quoi* construire et *pourquoi* ; le plan est dans [`08-plan-dora.md`](08-plan-dora.md).
 > Références : cahier des charges, sections 10.3 à 10.5 ; dossier technique, section 8.
 
 ## 1. But

@@ -97,7 +97,7 @@ La colonne `PROCESSOR` indique par exemple `35%/65% CPU/GPU`. Plus la part GPU e
 
 ## 4. Installer VS Code et Cline
 
-1. Installer **VS Code** (code.visualstudio.com) et les extensions **C# Dev Kit**, **ESLint**, **Prettier**.
+1. Installer **VS Code** (code.visualstudio.com) et les extensions **C# Dev Kit**, **Oxc** (oxlint), **Prettier**.
 2. Dans l'onglet Extensions, chercher **Cline** (éditeur : *Cline Bot Inc.*), installer.
 3. Ouvrir Cline (icône dans la barre latérale) → ⚙️ **Settings** → **API Configuration** :
 
@@ -114,14 +114,14 @@ La colonne `PROCESSOR` indique par exemple `35%/65% CPU/GPU`. Plus la part GPU e
 
 ## 5. Installer les règles du projet (`.clinerules`)
 
-Le fichier [`clinerules-flowlens.md`](clinerules-flowlens.md) contient tout ce que l'assistant doit savoir sur FlowLens : la pile, l'architecture, les conventions et la règle « une case de la checklist à la fois ».
+Le fichier [`.clinerules/flowlens.md`](../.clinerules/flowlens.md) contient tout ce que l'assistant doit savoir sur FlowLens : la pile, l'architecture, les conventions et la règle « une case de la checklist à la fois ».
 
 Une fois le dépôt `flowlens` créé :
 
 ```text
 flowlens/
 ├── .clinerules/
-│   └── flowlens.md        ← copie de clinerules-flowlens.md
+│   └── flowlens.md        ← règles du projet
 └── docs/
     ├── 01-cahier-des-charges.md
     ├── 02-projet-detaille.md

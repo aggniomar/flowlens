@@ -1,32 +1,19 @@
-# React + TypeScript + Vite
+# FlowLens : site web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19, TypeScript, Vite, Tailwind CSS, TanStack Query. Le démarrage complet (base, API, e-mails) est dans le [README principal](../README.md#démarrage-local).
 
-Currently, two official plugins are available:
+| Commande         | Rôle                                                                        |
+| ---------------- | --------------------------------------------------------------------------- |
+| `npm install`    | Installer les dépendances                                                   |
+| `npm run dev`    | Lancer le site sur <http://localhost:5173> (`/api` est redirigé vers l'API) |
+| `npm test`       | Lancer les tests (Vitest)                                                   |
+| `npm run lint`   | Vérifier le code (oxlint)                                                   |
+| `npm run format` | Mettre en forme (Prettier) ; `format:check` vérifie seulement               |
+| `npm run build`  | Vérifier les types et construire `dist/`                                    |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```text
+src/api/         appels à l'API et types
+src/components/  composants communs (shadcn/ui, mise en page)
+src/features/    une fonctionnalité par dossier : auth, projects…
+src/routes.tsx   adresses du site
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
