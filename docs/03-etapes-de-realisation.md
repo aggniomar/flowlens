@@ -510,3 +510,7 @@
 **Vérifications** : 66 tests du site, lint, formats et build verts. Ces deux messages sont vérifiés par les tests, pas regardés dans le navigateur.
 
 **Prochaines étapes** : PR de `docs/dora-guide` ouverte et fusionnée par l'utilisateur, puis vérifier le site en ligne.
+
+### 2026-12-27 02:59 — Messages du site : en ligne
+
+[PR 31](https://github.com/aggniomar/flowlens/pull/31) fusionnée par l'utilisateur. Le site en ligne répond `Healthy`, `/version.txt` donne `3e0debf` (la fusion), et les nouveaux textes sont dans la version publiée.
