@@ -13,9 +13,9 @@
 |---|---|
 | Phase en cours | Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé (3.1 faite ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
 | Dernière tâche terminée | 3.1 Métriques DORA ([PR 30](https://github.com/aggniomar/flowlens/pull/30), en ligne) ; guide PDF [`09-guide-dora.pdf`](09-guide-dora.pdf) |
-| Prochaine tâche | Terraform et trois environnements, étape 1 ([`10-plan-terraform.md`](10-plan-terraform.md)) ; puis 3.5 Projets de la classe et 3.2 Webhooks |
+| Prochaine tâche | Terraform et trois environnements, étape 2 ([`10-plan-terraform.md`](10-plan-terraform.md)) ; puis 3.5 Projets de la classe et 3.2 Webhooks |
 | Blocages | — |
-| Dernière mise à jour | 28/12/2026 |
+| Dernière mise à jour | 29/12/2026 |
 
 ## Vue d'ensemble
 
@@ -548,3 +548,44 @@ Créer un projet FlowLens par groupe de la classe (environ 14) et analyser son d
 **Vérifications** : syntaxe des workflows contrôlée après application sur les vrais `cd.yml` et `ci.yml` ; variables Terraform toutes déclarées et utilisées ; réglages lus dans la documentation d'azurerm 5.16 ; pages du PDF regardées. **Non exécuté** : le code Terraform et les commandes Azure (outils pas encore installés).
 
 **Prochaine étape** : étape 1.1, commit et PR des documents en cours.
+
+### 2026-12-29 17:35 — Terraform, étape 1.1 : documents fusionnés
+
+**Ce qui a été fait** : [PR 34](https://github.com/aggniomar/flowlens/pull/34) fusionnée par l'utilisateur (plan accepté, projets de la classe, carte de l'architecture, guide PDF). Branche `feat/terraform-environments` créée depuis `main` à jour.
+
+**Vérifications** : CI, Security et CD verts sur `f39a930` ; `/version.txt` donne ce commit et `/health` répond `Healthy`.
+
+**Prochaine étape** : 1.2, installer Terraform et Azure CLI (avec accord).
+
+### 2026-12-29 17:42 — Terraform, étape 1.2 : outils installés
+
+**Ce qui a été fait** : Terraform 1.17.3 et Azure CLI 2.94.1 installés avec winget, avec l'accord de l'utilisateur. Passage à la prochaine session écrit dans `memory-bank/activeContext.md` (« Fin de l'étape 1 de Terraform »).
+
+**Vérifications** : `terraform version` et `az version` répondent. `terraform fmt -check` accepte la syntaxe et la mise en forme de tout le code Terraform du guide PDF ; `validate` et `plan` restent à faire. Azure CLI n'est pas encore connecté.
+
+**Prochaines étapes** : connexion à Azure et à Neon par l'utilisateur (1.3, 1.4), puis 1.5 à 1.7 dans une nouvelle session.
+
+### 2026-12-29 17:52 — Terraform, étape 1.3 : connexion à Azure
+
+**Ce qui a été fait** : Azure CLI connecté par l'utilisateur, abonnement « Azure for Students », `Enabled`. Neon connecté aussi.
+
+**Problème résolu** : la connexion restait bloquée (`AADSTS70008`), car les serveurs Microsoft ne répondent pas en IPv6 depuis ce PC. Windows essaie maintenant IPv4 d'abord, jusqu'au prochain redémarrage. Commande dans `memory-bank/activeContext.md`.
+
+**Constats**
+- Le groupe `flowlens-rg` est en `spaincentral`, pas en `austriaeast` : à écrire tel quel dans Terraform.
+- Neon : 40,06 CU-heures depuis le 23/12, environ 6 par jour. La base ne s'endort presque jamais. À ce rythme, l'offre gratuite de janvier (100) serait épuisée vers le 17.
+
+**Prochaines étapes** : crédit Azure restant à noter (1.4), puis 1.5 à 1.7 dans une nouvelle session.
+
+### 2026-12-29 18:00 — Terraform, étape 1 terminée
+
+**Ce qui a été fait**
+- `.gitignore` : `.terraform/`, `*.tfstate*`, `*.tfvars`, `*.tfplan`.
+- Azure : service `Microsoft.Storage` activé ; groupe `flowlens-tfstate-rg` et stockage privé `flowlenstfstate5270` (Austria East), versions conservées, fichiers supprimés gardés 30 jours, conteneur `tfstate`, rôle `Storage Blob Data Contributor` pour l'utilisateur.
+- `infra/versions.tf` et `infra/.terraform.lock.hcl` : azurerm 5.16.0, random 3.9.1.
+
+**Vérifications** : `terraform init` réussi ; `terraform plan` répond `No changes`, verrou pris puis rendu ; fichiers secrets ignorés par Git ; stockage non public ; site en ligne `Healthy`. Tout le code du guide PDF passe `terraform validate` dans un dossier temporaire.
+
+**Reste** : crédit Azure à noter ; commit (rien n'est commité depuis la PR 34).
+
+**Prochaine étape** : étape 2, verrous puis import du site actuel.

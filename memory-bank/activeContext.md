@@ -1,15 +1,38 @@
 # Contexte actuel (à réécrire à la fin de chaque tâche)
 
-## Reprendre ici (28/12/2026)
+## Reprendre ici (29/12/2026)
 
-**État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). 3.1 DORA, guide PDF et messages du site fusionnés (PR 30 et 31), version en ligne `3e0debf`.
+**État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). 3.1 DORA, guide PDF et messages du site fusionnés (PR 30 et 31), version en ligne `f39a930`.
 
 **À faire, dans l'ordre**
-1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` à partir de l'étape 1 ; rien n'est commencé. Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
+1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` ; étape 1 faite, suite dans « Étape 2 de Terraform » ci-dessous. Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
 2. Projets de la classe (demande de l'encadrant, environ 14 dépôts) : tâches et constats en 3.5 et dans le journal du 28/12. L'utilisateur récupère les liens.
 3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags.
 
-**À enregistrer dans Git** : modifications de docs du 27 et du 28/12, dont `docs/11-carte-architecture/`, non commitées ; le commit local `61537c5` n'est pas poussé. `main` est protégée : passer par une branche et une PR.
+**Branche en cours** : `feat/terraform-environments`, créée depuis `main` (`f39a930`, PR 34 fusionnée et en ligne). Modifications de docs du 29/12 non commitées : les joindre au commit de l'étape 2.9 (`git add .gitignore infra docs memory-bank`). `main` est protégée : passer par une branche et une PR.
+
+### Étape 2 de Terraform (à faire maintenant)
+
+Détails et commandes : `docs/12-guide-terraform.pdf`, section 2. Elle concerne le site en ligne : montrer chaque `plan` et attendre l'accord avant `apply`.
+
+**En place depuis le 29/12**
+- Terraform 1.17.3, Azure CLI 2.94.1, connexion à Azure for Students. Si `terraform` ou `az` est introuvable : `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`.
+- *State* : groupe `flowlens-tfstate-rg`, stockage `flowlenstfstate5270` (Austria East, privé, versions conservées), conteneur `tfstate`. Rôle `Storage Blob Data Contributor` donné à l'utilisateur ; le coéquipier ne l'a pas.
+- `infra/versions.tf` et `.terraform.lock.hcl` : `terraform init` réussi, verrou du *state* vérifié.
+
+**À savoir pour l'étape 2**
+- `flowlens-rg` est en `spaincentral` : écrire `location = "spaincentral"` dans `azurerm_resource_group`, sinon Terraform voudrait recréer le groupe. Plan B1 : `ASP-flowlensrg-964c`.
+- Régions autorisées : Germany West Central, Austria East, Spain Central, Belgium Central, Denmark East.
+- Tout le code du guide passe `terraform validate` avec azurerm 5.16.0. Seul `plan` dira s'il correspond au vrai site.
+- Dépôt public : aucun identifiant d'abonnement, e-mail, chaîne de connexion ou clé dans les fichiers suivis.
+
+**Si `az` reste bloqué** (constaté le 29/12) : sur ce PC, les serveurs Microsoft ne répondent pas en IPv6, alors qu'ils répondent en IPv4. Azure CLI essaie IPv6 d'abord et le code de connexion expire (`AADSTS70008`). Contournement temporaire, à refaire après un redémarrage, dans un PowerShell administrateur : `netsh interface ipv6 set prefixpolicy ::ffff:0:0/96 46 4 store=active`. Annuler : même commande avec `35`. Test : `curl.exe -6 -m 8 https://management.azure.com`. La fenêtre de compte Windows est désactivée (`core.enable_broker_on_windows=false`) : la connexion passe par le navigateur.
+
+**Neon, à décider avec l'utilisateur** : 40,06 CU-heures du 23 au 29/12, environ 6 par jour, soit une base éveillée en permanence. À ce rythme, les 100 CU-heures gratuites de janvier seraient épuisées vers le 17, et la base de production suspendue. Cause probable, non vérifiée : Hangfire interroge la base en continu.
+
+**À demander** : crédit Azure restant (portail, **Education**).
+
+### Autres points
 
 **À confirmer par l'utilisateur** : « Resynchroniser » fait une fois par projet en ligne, puis cartes DORA vérifiées ; nouvelle date de démonstration (celle notée, le 26/12, est passée).
 

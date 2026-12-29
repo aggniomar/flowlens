@@ -1,6 +1,6 @@
 # FlowLens — Plan : Terraform et trois environnements
 
-> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Rien n'est encore créé, installé ni modifié en ligne.
+> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Étape 1 faite le 29/12 (reste à noter : le crédit Azure). Le site en ligne n'a pas été modifié.
 > Une case cochée = étape faite et vérifiée.
 > Pas à pas complet, avec le code : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais).
 
@@ -76,12 +76,12 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 
 ## Étape 1 — Préparer (aucun effet sur le site)
 
-- [ ] Terminer le commit et la PR des documents en cours, puis créer `feat/terraform-environments` depuis `main` à jour.
-- [ ] Avec accord, installer Terraform et Azure CLI. Vérifier : `terraform version`, `az version`.
-- [ ] L'utilisateur se connecte avec `az login`. Vérifier : `az account show` affiche l'abonnement étudiant.
-- [ ] Noter la consommation Neon et le crédit Azure restant.
-- [ ] Ajouter à `.gitignore` : `.terraform/`, `*.tfstate*`, `*.tfvars`, `*.tfplan`. Vérifier avec `git check-ignore infra/secrets.auto.tfvars`.
-- [ ] Créer un stockage Azure privé avec un conteneur `tfstate`, le *versioning* activé et le rôle `Storage Blob Data Contributor` pour l'utilisateur. Si Austria East le refuse, prendre une autre région autorisée.
+- [x] Terminer le commit et la PR des documents en cours, puis créer `feat/terraform-environments` depuis `main` à jour.
+- [x] Avec accord, installer Terraform et Azure CLI. Vérifier : `terraform version`, `az version`. *(1.17.3 et 2.94.1)*
+- [x] L'utilisateur se connecte avec `az login`. Vérifier : `az account show` affiche l'abonnement étudiant.
+- [ ] Noter la consommation Neon et le crédit Azure restant. *(Neon : 40,06 CU-heures le 29/12. Reste : le crédit Azure.)*
+- [x] Ajouter à `.gitignore` : `.terraform/`, `*.tfstate*`, `*.tfvars`, `*.tfplan`. Vérifier avec `git check-ignore infra/secrets.auto.tfvars`.
+- [x] Créer un stockage Azure privé avec un conteneur `tfstate`, le *versioning* activé et le rôle `Storage Blob Data Contributor` pour l'utilisateur. Si Austria East le refuse, prendre une autre région autorisée.
 
 **Terminé quand** : `terraform init` réussit avec ce stockage.
 
