@@ -13,9 +13,9 @@
 |---|---|
 | Phase en cours | Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé (3.1 faite ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
 | Dernière tâche terminée | 3.1 Métriques DORA ([PR 30](https://github.com/aggniomar/flowlens/pull/30), en ligne) ; guide PDF [`09-guide-dora.pdf`](09-guide-dora.pdf) |
-| Prochaine tâche | 3.2 Webhooks |
+| Prochaine tâche | Terraform et trois environnements, étape 1 ([`10-plan-terraform.md`](10-plan-terraform.md)) ; puis 3.5 Projets de la classe et 3.2 Webhooks |
 | Blocages | — |
-| Dernière mise à jour | 23/12/2026 |
+| Dernière mise à jour | 28/12/2026 |
 
 ## Vue d'ensemble
 
@@ -201,6 +201,14 @@
 - [ ] 🎯 A+B — Tester avec une instance GitLab auto-hébergée réelle (instance publique d'une organisation, ou GitLab CE sur une VM) **[HYP]**.
 - [ ] A+B — Mettre à jour « Où en sommes-nous ? ». ✅ *Fin de la Phase 3.*
 
+### 3.5 Projets de la classe (demande de l'encadrant)
+Créer un projet FlowLens par groupe de la classe (environ 14) et analyser son dépôt.
+- [ ] A+B — Demander à chaque groupe : lien du dépôt, public ou privé, fournisseur (Bitbucket n'est pas pris en charge).
+- [ ] A — Vérifier que `GitHub__PlatformToken` est bien renseigné dans Azure et n'a pas expiré.
+- [ ] A — GitLab public sans jeton : corriger la collecte. `/notes` et `/deployments` répondent 401, ce qui arrête toute l'analyse avec « Le jeton a été refusé ».
+- [ ] A — Détection du lien GitHub : elle se fait sans jeton (60 requêtes par heure et par adresse IP) ; utiliser le jeton de plateforme sans rendre visibles les dépôts privés de son propriétaire.
+- [ ] A+B — Ajouter les projets, puis vérifier que chaque analyse est terminée.
+
 ---
 
 ## Phase 4 — DevSecOps, CD, finitions — 🎯 Séance 3
@@ -293,6 +301,7 @@
 | 23/12/2026 | DORA : commits reliés aux déploiements par l'historique Git (parents), pas par les dates, fausses quand une branche ancienne est fusionnée tard. |
 | 23/12/2026 | DORA : source de déploiement choisie sur tout l'historique, pour que la période ne change jamais la méthode. |
 | 23/12/2026 | DORA : taux d'échec limité aux déploiements en échec ; rien ne relie un ticket « bug » à un déploiement. |
+| 28/12/2026 | Terraform et trois environnements (test, pré-production, production) acceptés, sur un seul plan B1 partagé : pas de coût en plus. Remplace « un seul site, pas de `staging` ». |
 
 ---
 
@@ -514,3 +523,28 @@
 ### 2026-12-27 02:59 — Messages du site : en ligne
 
 [PR 31](https://github.com/aggniomar/flowlens/pull/31) fusionnée par l'utilisateur. Le site en ligne répond `Healthy`, `/version.txt` donne `3e0debf` (la fusion), et les nouveaux textes sont dans la version publiée.
+
+### 2026-12-28 19:03 — Terraform accepté et projets de la classe
+
+**Décidé par l'utilisateur** : commencer Terraform, avec un seul plan B1 partagé. [`10-plan-terraform.md`](10-plan-terraform.md) est à jour. Rien n'est encore installé ni créé.
+
+**Demande de l'encadrant** : créer dans FlowLens un projet par groupe de la classe (environ 14) et analyser leurs dépôts. Ajouté en 3.5.
+
+**Constat (lecture du code et appels aux API, aucun code modifié)**
+- Pas de limite au nombre de projets. Un dépôt GitHub public ne demande aucun jeton à l'utilisateur : le jeton de plateforme donne 5 000 requêtes par heure, partagées par tous les projets. Quota atteint : reprise automatique.
+- Coût GitHub : environ une requête par commit (hors fusion), trois par PR, une par déploiement, plus les listes et les branches.
+- Dépôts privés : un seul jeton par site (`github.com`, `gitlab.com`). Un nouveau jeton remplace l'ancien pour tous les projets qui l'utilisent. Il faut donc un compte invité dans tous les dépôts privés, et un seul jeton qui les lit tous.
+- GitLab public : `/notes` et `/deployments` répondent 401 sans jeton (essai sur `gitlab-org/cli`). D'après le code, l'analyse s'arrête alors en erreur. Pas encore reproduit dans FlowLens.
+- Aucune synchronisation automatique : « Resynchroniser » projet par projet, jusqu'à 3.2.
+
+**Prochaines étapes** : étape 1 de Terraform ; en parallèle, récupérer les liens des groupes.
+
+### 2026-12-29 17:06 — Guide PDF Terraform : étapes 1 à 5 à faire soi-même
+
+**Ce qui a été fait** : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais, 27 pages), demandé par l'utilisateur. Chaque petite étape a une action, le code complet et une vérification ; dépannage, retour en arrière et feuille de suivi à la fin. Liens ajoutés dans le README et dans le plan. Rien n'est installé, créé ni modifié en ligne.
+
+**Écart avec le plan** : l'essai « image qui ne démarre pas » (étape 4) est remplacé par une adresse fausse dans l'environnement `test`, car le job `image` arrête déjà une telle image avant tout site.
+
+**Vérifications** : syntaxe des workflows contrôlée après application sur les vrais `cd.yml` et `ci.yml` ; variables Terraform toutes déclarées et utilisées ; réglages lus dans la documentation d'azurerm 5.16 ; pages du PDF regardées. **Non exécuté** : le code Terraform et les commandes Azure (outils pas encore installés).
+
+**Prochaine étape** : étape 1.1, commit et PR des documents en cours.

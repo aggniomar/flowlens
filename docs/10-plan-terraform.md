@@ -1,7 +1,8 @@
 # FlowLens — Plan : Terraform et trois environnements
 
-> Statut : **proposé** le 25/12/2026, en attente d'accord. Rien n'est créé, installé ni modifié en ligne.
+> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Rien n'est encore créé, installé ni modifié en ligne.
 > Une case cochée = étape faite et vérifiée.
+> Pas à pas complet, avec le code : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais).
 
 **But** : décrire l'hébergement Azure en code et faire passer chaque version par test, puis pré-production, puis production.
 
@@ -14,7 +15,7 @@ Fusion sur main → CI → une image → test → pré-production → accord hum
                                   (auto)      (auto)          (clic)
 ```
 
-## 1. Choix proposés
+## 1. Choix retenus
 
 | Sujet | Choix | Raison |
 |---|---|---|
@@ -35,7 +36,7 @@ Ne pas nommer un environnement `prod-…` : `DoraFormulas.IsProduction` le compt
 
 ## 2. Coûts
 
-| Élément | Un plan partagé (proposé) | Trois plans séparés |
+| Élément | Un plan partagé (**retenu**) | Trois plans séparés |
 |---|---|---|
 | App Service B1 (13,87 $ affichés à la création) | 13,87 $ / mois | 41,61 $ / mois |
 | Stockage du *state* | Quelques centimes (estimation) | Quelques centimes (estimation) |
@@ -51,7 +52,6 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 
 ## 3. Règles valables partout
 
-- Rien avant la démonstration du 26/12/2026, sauf demande contraire de l'encadrant.
 - Lire tout le `terraform plan` avant chaque `apply`. S'il annonce `destroy` ou `must be replaced` sur `flowlens-og`, le plan B1 ou `flowlens-rg` : **arrêter**.
 - Ne jamais changer le `DataProtection__Secret` de production : les jetons enregistrés deviendraient illisibles.
 - Aucun secret dans Git, un message ou une capture. Chaque environnement a ses propres secrets et sa propre base.
@@ -159,10 +159,10 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 - **Étape 3** : retirer les deux appels du module supprime test et pré-production, jamais la production.
 - **Étape 4** : remettre les trois valeurs au niveau du dépôt et annuler la PR avec `git revert`.
 
-## 7. Décisions attendues
+## 7. Décisions prises (28/12/2026)
 
-1. Un plan B1 partagé (proposé) ou trois plans séparés ?
-2. Commencer après la démonstration du 26/12 (proposé), ou l'encadrant l'attend-il pour ce jour-là ?
+1. **Un seul plan B1 partagé** par les trois sites. Trois plans séparés sont écartés : environ 2 mois de crédit au lieu de 7.
+2. **Commencer maintenant**, par l'étape 1. Les installations et les commandes Git restent soumises à accord.
 
 ## Sources
 

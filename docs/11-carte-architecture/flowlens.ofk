@@ -1,0 +1,105 @@
+%% ofk 1
+architecture right
+title: FlowLens
+
+model {
+  User = person User [desc: "Follows a project's activity and delivery metrics"]
+  FlowLens = system FlowLens {
+    Web = container "React site" [tech: "React, TypeScript, Vite", desc: "frontend/src"] {
+      AuthUi = component "Sign-in pages" [desc: "features/auth"]
+      ProjectsUi = component "Projects and dashboards" [desc: "features/projects"]
+      ProfileUi = component "Profile page" [desc: "features/profile"]
+      ApiClient = component "API client" [desc: "api/client.ts"]
+    }
+    API = container "FlowLens API" [tech: "ASP.NET Core 10", desc: "backend/src"] {
+      AuthController = component AuthController [desc: "/auth"]
+      MeController = component MeController [desc: "/me"]
+      ProjectsController = component ProjectsController [desc: "/projects"]
+      RepositoryController = component "ProjectRepositoryController" [desc: "/projects/id/repository"]
+      CredentialsController = component CredentialsController [desc: "/credentials"]
+      SyncController = component SyncController [desc: "/projects/id/sync"]
+      MetricsController = component MetricsController [desc: "/projects/id/metrics"]
+      AuthService = component AuthService [desc: "Accounts, login, refresh tokens"]
+      ProfileService = component ProfileService
+      ProjectService = component ProjectService
+      RepositoryService = component "ProjectRepositoryService" [desc: "Links a repository to a project"]
+      CredentialService = component CredentialService
+      SyncService = component SyncService [desc: "Creates sync jobs"]
+      MetricsService = component MetricsService [desc: "Activity metrics"]
+      DoraService = component "DoraMetricsService" [desc: "DORA metrics"]
+      Emails = component "AccountEmails" [desc: "Confirmation and reset e-mails"]
+      LinkDetector = component "RepositoryLinkDetector" [desc: "Finds the provider behind a link"]
+      Protector = component "TokenProtector" [desc: "Encrypts provider tokens"]
+      Scheduler = component "Hangfire job queue" [desc: "Scheduler and SyncJobRunner"]
+      Orchestrator = component "SyncOrchestrator" [desc: "Collects repository activity"]
+      Providers = component "Git providers" [desc: "GitHubProvider, GitLabProvider"]
+    }
+    DB = store "Database" [cylinder, tech: PostgreSQL]
+  }
+  GitHub = external GitHub
+  GitLab = external GitLab
+  Bitbucket = external Bitbucket [desc: "Link detection only"]
+  Mail = external "E-mail service" [desc: "Brevo if a key is set, otherwise SMTP"]
+
+  User -> FlowLens.Web : uses
+  FlowLens.Web.AuthUi -> FlowLens.Web.ApiClient
+  FlowLens.Web.ProjectsUi -> FlowLens.Web.ApiClient
+  FlowLens.Web.ProfileUi -> FlowLens.Web.ApiClient
+  FlowLens.Web.ApiClient -> FlowLens.API : "calls /api/v1" [tech: "HTTPS, JSON"]
+
+  FlowLens.API.AuthController -> FlowLens.API.AuthService
+  FlowLens.API.MeController -> FlowLens.API.ProfileService
+  FlowLens.API.ProjectsController -> FlowLens.API.ProjectService
+  FlowLens.API.RepositoryController -> FlowLens.API.RepositoryService
+  FlowLens.API.CredentialsController -> FlowLens.API.CredentialService
+  FlowLens.API.SyncController -> FlowLens.API.SyncService
+  FlowLens.API.MetricsController -> FlowLens.API.MetricsService
+  FlowLens.API.MetricsController -> FlowLens.API.DoraService
+
+  FlowLens.API.AuthService -> FlowLens.API.Emails
+  FlowLens.API.RepositoryService -> FlowLens.API.LinkDetector
+  FlowLens.API.RepositoryService -> FlowLens.API.Providers
+  FlowLens.API.RepositoryService -> FlowLens.API.Protector
+  FlowLens.API.RepositoryService -> FlowLens.API.Scheduler : first sync
+  FlowLens.API.SyncService -> FlowLens.API.Scheduler : queues job
+  FlowLens.API.Scheduler -> FlowLens.API.Orchestrator : runs
+  FlowLens.API.Orchestrator -> FlowLens.API.Scheduler : resumes later
+  FlowLens.API.Orchestrator -> FlowLens.API.Providers
+  FlowLens.API.Orchestrator -> FlowLens.API.Protector
+
+  FlowLens.API -> FlowLens.DB : "reads, writes, stores jobs" [tech: "EF Core, Hangfire"]
+  FlowLens.API.AuthService -> FlowLens.DB
+  FlowLens.API.ProfileService -> FlowLens.DB
+  FlowLens.API.ProjectService -> FlowLens.DB
+  FlowLens.API.RepositoryService -> FlowLens.DB
+  FlowLens.API.CredentialService -> FlowLens.DB
+  FlowLens.API.SyncService -> FlowLens.DB
+  FlowLens.API.MetricsService -> FlowLens.DB
+  FlowLens.API.DoraService -> FlowLens.DB
+  FlowLens.API.Orchestrator -> FlowLens.DB
+  FlowLens.API.Scheduler -> FlowLens.DB
+
+  FlowLens.API.Providers -> GitHub : fetches activity
+  FlowLens.API.Providers -> GitLab : fetches activity
+  FlowLens.API.LinkDetector -> GitHub : checks link
+  FlowLens.API.LinkDetector -> GitLab : checks link
+  FlowLens.API.LinkDetector -> Bitbucket : checks link
+  FlowLens.API.Emails -> Mail : sends
+}
+views {
+  view context of FlowLens
+  view container of FlowLens
+  view component of FlowLens.API
+  view component of FlowLens.Web
+}
+flow "Sync a repository" {
+  step User -> FlowLens.Web : starts a sync
+  step FlowLens.Web -> FlowLens.API.SyncController : POST sync
+  step FlowLens.API.SyncController -> FlowLens.API.SyncService : start
+  step FlowLens.API.SyncService -> FlowLens.DB : saves the job
+  step FlowLens.API.SyncService -> FlowLens.API.Scheduler : queues it
+  step FlowLens.API.Scheduler -> FlowLens.API.Orchestrator : runs in background
+  step FlowLens.API.Orchestrator -> FlowLens.API.Providers : asks for activity
+  step FlowLens.API.Providers -> GitHub : fetches (or GitLab)
+  step FlowLens.API.Orchestrator -> FlowLens.DB : saves activity
+}

@@ -1,15 +1,17 @@
 # Contexte actuel (à réécrire à la fin de chaque tâche)
 
-## Reprendre ici (23/12/2026)
+## Reprendre ici (28/12/2026)
 
-**État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). CD vérifié ; inscription, e-mail et analyse de notre dépôt testés par l'utilisateur.
+**État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). 3.1 DORA, guide PDF et messages du site fusionnés (PR 30 et 31), version en ligne `3e0debf`.
 
 **À faire, dans l'ordre**
-1. 3.1 Métriques DORA : fusionnée et en ligne (PR 30). Cliquer sur « Resynchroniser » une fois par projet en ligne, puis vérifier les cartes (délai de livraison attendu : « < 1 h »).
-2. Guide PDF `docs/09-guide-dora.pdf`, nettoyage des documents et plan Terraform : sur la branche `docs/dora-guide`, push et PR à faire par l'utilisateur. Terraform et les trois environnements (`docs/10-plan-terraform.md`, demande de l'encadrant) : en attente d'accord, ne rien commencer.
-3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags `v0.2.0` et `v1.0.0`.
+1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` à partir de l'étape 1 ; rien n'est commencé. Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
+2. Projets de la classe (demande de l'encadrant, environ 14 dépôts) : tâches et constats en 3.5 et dans le journal du 28/12. L'utilisateur récupère les liens.
+3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags.
 
-**Échéance** : démonstration finale le 26/12/2026.
+**À enregistrer dans Git** : modifications de docs du 27 et du 28/12, dont `docs/11-carte-architecture/`, non commitées ; le commit local `61537c5` n'est pas poussé. `main` est protégée : passer par une branche et une PR.
+
+**À confirmer par l'utilisateur** : « Resynchroniser » fait une fois par projet en ligne, puis cartes DORA vérifiées ; nouvelle date de démonstration (celle notée, le 26/12, est passée).
 
 **Hébergement** : site `flowlens-og` (App Service B1, Austria East, groupe `flowlens-rg`) ; base Neon (Francfort), car Azure PostgreSQL B1ms n'a pas pu être créé ; e-mails Brevo ; image GHCR publique. Les secrets sont dans Azure et GitHub, jamais dans le dépôt. Guide : `docs/06-deploiement.md`.
 

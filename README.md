@@ -38,6 +38,7 @@ Dockerfile   image unique (site + API)
 - [Guide de mise en ligne](docs/06-deploiement.md)
 - [Conception des métriques DORA](docs/07-conception-dora.md) et [plan de réalisation](docs/08-plan-dora.md)
 - [Guide PDF des métriques DORA](docs/09-guide-dora.pdf) (en anglais)
+- [Guide PDF Terraform et trois environnements, étapes 1 à 5 à faire soi-même](docs/12-guide-terraform.pdf) (en anglais)
 
 ## Démarrage local
 
