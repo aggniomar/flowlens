@@ -589,3 +589,15 @@ Créer un projet FlowLens par groupe de la classe (environ 14) et analyser son d
 **Reste** : crédit Azure à noter ; commit (rien n'est commité depuis la PR 34).
 
 **Prochaine étape** : étape 2, verrous puis import du site actuel.
+
+### 2026-12-29 18:50 — Terraform, étape 2 : code écrit, import pas encore appliqué
+
+**Ce qui a été fait**
+- Étape 1 commitée (`1f0f13f`) et envoyée sur `feat/terraform-environments`. Étape 2 sur `feat/terraform-import`.
+- Azure : verrous de suppression sur `flowlens-og` et sur le plan B1.
+- `infra/` : module `site`, groupe, plan B1, production et trois blocs `import`. Ajout de `WEBSITES_ENABLE_APP_SERVICE_STORAGE`, absent du guide : Terraform l'aurait supprimé.
+- Guide PDF privé avec captures, demandé par l'utilisateur : il reste sur le PC, son dossier est ignoré par Git.
+
+**Vérifications** : `terraform validate` réussi. Premier `plan` sans les secrets : 3 imports, 0 ajout, 1 changement, 0 suppression. Aucun `apply` : le site n'a pas été modifié.
+
+**Prochaine étape** : l'utilisateur copie les secrets de production, puis vrai `plan` lu ensemble.

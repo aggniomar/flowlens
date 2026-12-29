@@ -89,12 +89,12 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 
 **Module `site`** — entrées : `name`, `resource_group_name`, `location`, `service_plan_id`, `frontend_url`, `always_on` (bool), `health_check_path` (string ou `null`), `secrets` (map, `sensitive`). Sorties : `name`, `url`.
 
-- [ ] Poser à la main, dans Azure, un verrou **Delete** sur `flowlens-og` et sur le plan B1. Terraform ne le gère pas : même un `apply` erroné ne peut pas les supprimer.
-- [ ] Écrire le module avec les réglages de [`06-deploiement.md`](06-deploiement.md) (sections 8 et 9) : port `10000`, HTTPS seul, publication SCM active, `BackgroundJobs__WorkerCount` à `2`.
-- [ ] Dans le module, ignorer `site_config[0].application_stack` (`lifecycle.ignore_changes`) : l'image appartient au CD. Sans cela, Terraform remettrait une ancienne version.
+- [x] Poser à la main, dans Azure, un verrou **Delete** sur `flowlens-og` et sur le plan B1. Terraform ne le gère pas : même un `apply` erroné ne peut pas les supprimer.
+- [x] Écrire le module avec les réglages de [`06-deploiement.md`](06-deploiement.md) (sections 8 et 9) : port `10000`, HTTPS seul, publication SCM active, `BackgroundJobs__WorkerCount` à `2`. *(Ajouté : `WEBSITES_ENABLE_APP_SERVICE_STORAGE` à `false`, présent dans Azure.)*
+- [x] Dans le module, ignorer `site_config[0].application_stack` (`lifecycle.ignore_changes`) : l'image appartient au CD. Sans cela, Terraform remettrait une ancienne version.
 - [ ] Copier les valeurs actuelles de production dans `secrets.auto.tfvars`, à l'identique (par l'utilisateur).
-- [ ] Écrire les blocs `import` pour `flowlens-rg`, le plan B1 et `flowlens-og`, avec leurs vrais identifiants Azure.
-- [ ] Lancer `terraform plan` et corriger le code jusqu'à obtenir **3 to import, 0 to add, 0 to change, 0 to destroy**. Tout écart restant est expliqué et accepté avant `apply`.
+- [x] Écrire les blocs `import` pour `flowlens-rg`, le plan B1 et `flowlens-og`, avec leurs vrais identifiants Azure.
+- [ ] Lancer `terraform plan` et corriger le code jusqu'à obtenir **3 to import, 0 to add, 0 to change, 0 to destroy**. Tout écart restant est expliqué et accepté avant `apply`. *(Premier essai le 29/12, sans les secrets : 3 to import, 0 to add, 1 to change, 0 to destroy.)*
 - [ ] `terraform apply`, puis vérifier `/health`, `/version.txt` et une connexion sur le site.
 - [ ] Commit : `feat: describe the Azure hosting with Terraform`
 
