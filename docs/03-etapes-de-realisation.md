@@ -614,3 +614,14 @@ Créer un projet FlowLens par groupe de la classe (environ 14) et analyser son d
 **Vérifications** : `/health` répond `Healthy` 14 fois de suite après la correction ; même version (`f39a930`) ; second `plan` : `No changes` ; secrets et verrous en place. Pas encore vérifié : une connexion sur le site.
 
 **Prochaines étapes** : fusionner la PR de l'étape 1, puis celle de l'étape 2 ; ensuite, étape 3 (test et pré-production).
+
+### 2026-12-29 20:21 — Terraform, étape 2 terminée
+
+**Ce qui a été fait**
+- PR 35 (étape 1) et 36 (étape 2) fusionnées par l'utilisateur ; connexion sur le site confirmée par l'utilisateur.
+- Crédit Azure noté : 97 $ sur 100, expire le 22/12/2027, 2,85 $ dépensés en décembre.
+- Guide PDF privé : cinq captures du portail Azure ajoutées (crédit, stockage, verrous, site, réglages). Étapes 1 et 2 complètes.
+
+**Vérifications** : CI et Security réussis sur `9a371e2` ; adresse de l'image correcte après le redéploiement (`DOCKER|ghcr.io/…`, sans barre en trop) ; site `Healthy`.
+
+**Prochaine étape** : étape 3, test et pré-production, quand l'utilisateur le demande. Corriger d'abord la cause du problème d'image, sur le site de test.

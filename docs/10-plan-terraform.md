@@ -1,6 +1,6 @@
 # FlowLens — Plan : Terraform et trois environnements
 
-> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Étapes 1 et 2 appliquées le 29/12 (restent : le crédit Azure à noter, une connexion sur le site à essayer, la PR de l'étape 2).
+> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Étapes 1 et 2 terminées le 29/12, PR 35 et 36 fusionnées. Prochaine : étape 3.
 > Une case cochée = étape faite et vérifiée.
 > Pas à pas complet, avec le code : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais).
 
@@ -79,7 +79,7 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 - [x] Terminer le commit et la PR des documents en cours, puis créer `feat/terraform-environments` depuis `main` à jour.
 - [x] Avec accord, installer Terraform et Azure CLI. Vérifier : `terraform version`, `az version`. *(1.17.3 et 2.94.1)*
 - [x] L'utilisateur se connecte avec `az login`. Vérifier : `az account show` affiche l'abonnement étudiant.
-- [ ] Noter la consommation Neon et le crédit Azure restant. *(Neon : 40,06 CU-heures le 29/12. Reste : le crédit Azure.)*
+- [x] Noter la consommation Neon et le crédit Azure restant. *(29/12 — Neon : 40,06 CU-heures ; Azure : 97 $ sur 100, expire le 22/12/2027, 2,85 $ dépensés en décembre.)*
 - [x] Ajouter à `.gitignore` : `.terraform/`, `*.tfstate*`, `*.tfvars`, `*.tfplan`. Vérifier avec `git check-ignore infra/secrets.auto.tfvars`.
 - [x] Créer un stockage Azure privé avec un conteneur `tfstate`, le *versioning* activé et le rôle `Storage Blob Data Contributor` pour l'utilisateur. Si Austria East le refuse, prendre une autre région autorisée.
 
@@ -95,7 +95,7 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 - [x] Copier les valeurs actuelles de production dans `secrets.auto.tfvars`, à l'identique (par l'utilisateur).
 - [x] Écrire les blocs `import` pour `flowlens-rg`, le plan B1 et `flowlens-og`, avec leurs vrais identifiants Azure.
 - [x] Lancer `terraform plan` et corriger le code jusqu'à obtenir **3 to import, 0 to add, 0 to change, 0 to destroy**. Tout écart restant est expliqué et accepté avant `apply`. *(Obtenu : 3 to import, 0 to add, 1 to change, 0 to destroy. Accepté : deux valeurs par défaut `Allow` écrites en clair, aucun réglage modifié.)*
-- [ ] `terraform apply`, puis vérifier `/health`, `/version.txt` et une connexion sur le site. *(Fait, sauf la connexion, à essayer par l'utilisateur.)*
+- [x] `terraform apply`, puis vérifier `/health`, `/version.txt` et une connexion sur le site. *(Connexion confirmée par l'utilisateur.)*
 - [ ] **Avant tout nouvel `apply` qui modifie `flowlens-og`** : corriger l'adresse de l'image. Le premier `apply` l'a réécrite en `DOCKER|/ghcr.io/…` (barre en trop) ; elle a été remise à la main. `plan` ne le montre pas, car l'image est ignorée. Piste à essayer d'abord sur le site de test : `DOCKER_REGISTRY_SERVER_URL` = `https://ghcr.io`.
 - [x] Commit : `feat: describe the Azure hosting with Terraform`
 

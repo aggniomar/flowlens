@@ -9,7 +9,7 @@
 2. Projets de la classe (demande de l'encadrant, environ 14 dépôts) : tâches et constats en 3.5 et dans le journal du 28/12. L'utilisateur récupère les liens.
 3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags.
 
-**Branches** : `feat/terraform-environments` (étape 1, commit `1f0f13f`, envoyée, PR à ouvrir et à fusionner par l'utilisateur) ; `feat/terraform-import` (étape 2, créée à partir de la première, commitée ; PR à ouvrir après la fusion de la première). Un commit par idée terminée, une PR par étape. `main` est protégée : passer par une branche et une PR.
+**Branches** : PR 35 (étape 1) et 36 (étape 2) fusionnées le 29/12, `main` = `9a371e2`. Mise à jour des docs sur `docs/terraform-step-2-done`, à commiter. Pour l'étape 3, repartir de `main` à jour. Un commit par idée terminée, une PR par étape. `main` est protégée : passer par une branche et une PR.
 
 ### Terraform : où en est-on
 
@@ -18,8 +18,8 @@ Prochaine : étape 3, seulement quand l'utilisateur le demande. Détails : `docs
 **Étape 2 appliquée le 29/12**
 - Groupe, plan B1 et site importés ; verrous `keep-site` et `keep-plan` ; second `plan` : `No changes`. Site `Healthy`, version `f39a930`, secrets identiques (`compare-secrets.ps1`).
 - **Piège** : en modifiant le site, azurerm 5.16.0 a réécrit l'image en `DOCKER|/ghcr.io/…` (barre en trop), sans que `plan` le montre. Remise à la main. Cause probable, non confirmée : adresse de registre vide après l'import. Tant que ce n'est pas corrigé, **ne pas appliquer un `plan` qui modifie `flowlens-og`**, et vérifier `linuxFxVersion` après chaque `apply`. Piste à essayer sur le site de test : `DOCKER_REGISTRY_SERVER_URL` = `https://ghcr.io`.
-- À faire par l'utilisateur : se connecter une fois au site, ouvrir et fusionner les PR (étape 1, puis étape 2).
-- **Guide avec captures, privé** : `docs/12-guide-terraform-local/`, ignoré par Git, ne jamais le publier. Le compléter à chaque étape : `node capture.mjs`, puis `node build.mjs` (images attendues dans `figures.mjs`). Manquent les captures du portail Azure (extension Claude in Chrome non connectée).
+- Connexion sur le site confirmée par l'utilisateur.
+- **Guide avec captures, privé** : `docs/12-guide-terraform-local/`, ignoré par Git, ne jamais le publier. Le compléter à chaque étape : `node capture.mjs`, puis `node build.mjs` (images attendues dans `figures.mjs`). Étapes 1 et 2 complètes, portail Azure compris (rogner le bandeau du haut, qui montre l'e-mail, et masquer l'identifiant d'abonnement).
 
 **En place depuis le 29/12**
 - Terraform 1.17.3, Azure CLI 2.94.1, connexion à Azure for Students. Si `terraform` ou `az` est introuvable : `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`.
@@ -36,7 +36,7 @@ Prochaine : étape 3, seulement quand l'utilisateur le demande. Détails : `docs
 
 **Neon, à décider avec l'utilisateur** : 40,06 CU-heures du 23 au 29/12, environ 6 par jour, soit une base éveillée en permanence. À ce rythme, les 100 CU-heures gratuites de janvier seraient épuisées vers le 17, et la base de production suspendue. Cause probable, non vérifiée : Hangfire interroge la base en continu.
 
-**À demander** : crédit Azure restant (portail, **Education**).
+**Crédit Azure (29/12)** : 97 $ sur 100, expire le 22/12/2027 ; 2,85 $ dépensés en décembre.
 
 ### Autres points
 
