@@ -1,6 +1,6 @@
 # FlowLens — Plan : Terraform et trois environnements
 
-> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Étape 1 faite le 29/12 (reste à noter : le crédit Azure). Le site en ligne n'a pas été modifié.
+> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Étapes 1 et 2 appliquées le 29/12 (restent : le crédit Azure à noter, une connexion sur le site à essayer, la PR de l'étape 2).
 > Une case cochée = étape faite et vérifiée.
 > Pas à pas complet, avec le code : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais).
 
@@ -89,14 +89,15 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 
 **Module `site`** — entrées : `name`, `resource_group_name`, `location`, `service_plan_id`, `frontend_url`, `always_on` (bool), `health_check_path` (string ou `null`), `secrets` (map, `sensitive`). Sorties : `name`, `url`.
 
-- [ ] Poser à la main, dans Azure, un verrou **Delete** sur `flowlens-og` et sur le plan B1. Terraform ne le gère pas : même un `apply` erroné ne peut pas les supprimer.
-- [ ] Écrire le module avec les réglages de [`06-deploiement.md`](06-deploiement.md) (sections 8 et 9) : port `10000`, HTTPS seul, publication SCM active, `BackgroundJobs__WorkerCount` à `2`.
-- [ ] Dans le module, ignorer `site_config[0].application_stack` (`lifecycle.ignore_changes`) : l'image appartient au CD. Sans cela, Terraform remettrait une ancienne version.
-- [ ] Copier les valeurs actuelles de production dans `secrets.auto.tfvars`, à l'identique (par l'utilisateur).
-- [ ] Écrire les blocs `import` pour `flowlens-rg`, le plan B1 et `flowlens-og`, avec leurs vrais identifiants Azure.
-- [ ] Lancer `terraform plan` et corriger le code jusqu'à obtenir **3 to import, 0 to add, 0 to change, 0 to destroy**. Tout écart restant est expliqué et accepté avant `apply`.
-- [ ] `terraform apply`, puis vérifier `/health`, `/version.txt` et une connexion sur le site.
-- [ ] Commit : `feat: describe the Azure hosting with Terraform`
+- [x] Poser à la main, dans Azure, un verrou **Delete** sur `flowlens-og` et sur le plan B1. Terraform ne le gère pas : même un `apply` erroné ne peut pas les supprimer.
+- [x] Écrire le module avec les réglages de [`06-deploiement.md`](06-deploiement.md) (sections 8 et 9) : port `10000`, HTTPS seul, publication SCM active, `BackgroundJobs__WorkerCount` à `2`. *(Ajouté : `WEBSITES_ENABLE_APP_SERVICE_STORAGE` à `false`, présent dans Azure.)*
+- [x] Dans le module, ignorer `site_config[0].application_stack` (`lifecycle.ignore_changes`) : l'image appartient au CD. Sans cela, Terraform remettrait une ancienne version.
+- [x] Copier les valeurs actuelles de production dans `secrets.auto.tfvars`, à l'identique (par l'utilisateur).
+- [x] Écrire les blocs `import` pour `flowlens-rg`, le plan B1 et `flowlens-og`, avec leurs vrais identifiants Azure.
+- [x] Lancer `terraform plan` et corriger le code jusqu'à obtenir **3 to import, 0 to add, 0 to change, 0 to destroy**. Tout écart restant est expliqué et accepté avant `apply`. *(Obtenu : 3 to import, 0 to add, 1 to change, 0 to destroy. Accepté : deux valeurs par défaut `Allow` écrites en clair, aucun réglage modifié.)*
+- [ ] `terraform apply`, puis vérifier `/health`, `/version.txt` et une connexion sur le site. *(Fait, sauf la connexion, à essayer par l'utilisateur.)*
+- [ ] **Avant tout nouvel `apply` qui modifie `flowlens-og`** : corriger l'adresse de l'image. Le premier `apply` l'a réécrite en `DOCKER|/ghcr.io/…` (barre en trop) ; elle a été remise à la main. `plan` ne le montre pas, car l'image est ignorée. Piste à essayer d'abord sur le site de test : `DOCKER_REGISTRY_SERVER_URL` = `https://ghcr.io`.
+- [x] Commit : `feat: describe the Azure hosting with Terraform`
 
 **Terminé quand** : un second `terraform plan` répond `No changes`.
 
