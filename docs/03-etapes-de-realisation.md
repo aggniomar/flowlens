@@ -601,3 +601,16 @@ Créer un projet FlowLens par groupe de la classe (environ 14) et analyser son d
 **Vérifications** : `terraform validate` réussi. Premier `plan` sans les secrets : 3 imports, 0 ajout, 1 changement, 0 suppression. Aucun `apply` : le site n'a pas été modifié.
 
 **Prochaine étape** : l'utilisateur copie les secrets de production, puis vrai `plan` lu ensemble.
+
+### 2026-12-29 20:06 — Terraform, étape 2 : site actuel importé
+
+**Ce qui a été fait**
+- Secrets de production copiés par l'utilisateur dans `infra/secrets.auto.tfvars` (ignoré par Git), identiques à ceux d'Azure.
+- `terraform apply`, avec l'accord de l'utilisateur : 3 importés, 0 ajouté, 1 modifié, 0 supprimé.
+- Guide PDF privé complété jusqu'à 2.9.
+
+**Problème trouvé et corrigé** : l'`apply` a réécrit l'adresse de l'image en `DOCKER|/ghcr.io/…`, avec une barre en trop. `plan` ne le montre pas, car l'image est ignorée. Valeur d'avant remise aussitôt. Cause probable, non confirmée : adresse de registre vide après l'import. À corriger avant tout nouvel `apply` qui modifie la production.
+
+**Vérifications** : `/health` répond `Healthy` 14 fois de suite après la correction ; même version (`f39a930`) ; second `plan` : `No changes` ; secrets et verrous en place. Pas encore vérifié : une connexion sur le site.
+
+**Prochaines étapes** : fusionner la PR de l'étape 1, puis celle de l'étape 2 ; ensuite, étape 3 (test et pré-production).

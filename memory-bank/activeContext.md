@@ -5,22 +5,28 @@
 **État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). 3.1 DORA, guide PDF et messages du site fusionnés (PR 30 et 31), version en ligne `f39a930`.
 
 **À faire, dans l'ordre**
-1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` ; étape 1 faite, suite dans « Étape 2 de Terraform » ci-dessous. Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
+1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` ; étapes 1 et 2 appliquées, suite : étape 3 (voir « Terraform : où en est-on » ci-dessous). Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
 2. Projets de la classe (demande de l'encadrant, environ 14 dépôts) : tâches et constats en 3.5 et dans le journal du 28/12. L'utilisateur récupère les liens.
 3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags.
 
-**Branche en cours** : `feat/terraform-environments`, créée depuis `main` (`f39a930`, PR 34 fusionnée et en ligne). Modifications de docs du 29/12 non commitées : les joindre au commit de l'étape 2.9 (`git add .gitignore infra docs memory-bank`). `main` est protégée : passer par une branche et une PR.
+**Branches** : `feat/terraform-environments` (étape 1, commit `1f0f13f`, envoyée, PR à ouvrir et à fusionner par l'utilisateur) ; `feat/terraform-import` (étape 2, créée à partir de la première, commitée ; PR à ouvrir après la fusion de la première). Un commit par idée terminée, une PR par étape. `main` est protégée : passer par une branche et une PR.
 
-### Étape 2 de Terraform (à faire maintenant)
+### Terraform : où en est-on
 
-Détails et commandes : `docs/12-guide-terraform.pdf`, section 2. Elle concerne le site en ligne : montrer chaque `plan` et attendre l'accord avant `apply`.
+Prochaine : étape 3, seulement quand l'utilisateur le demande. Détails : `docs/12-guide-terraform.pdf`, section 3. Montrer chaque `plan` et attendre l'accord avant `apply`.
+
+**Étape 2 appliquée le 29/12**
+- Groupe, plan B1 et site importés ; verrous `keep-site` et `keep-plan` ; second `plan` : `No changes`. Site `Healthy`, version `f39a930`, secrets identiques (`compare-secrets.ps1`).
+- **Piège** : en modifiant le site, azurerm 5.16.0 a réécrit l'image en `DOCKER|/ghcr.io/…` (barre en trop), sans que `plan` le montre. Remise à la main. Cause probable, non confirmée : adresse de registre vide après l'import. Tant que ce n'est pas corrigé, **ne pas appliquer un `plan` qui modifie `flowlens-og`**, et vérifier `linuxFxVersion` après chaque `apply`. Piste à essayer sur le site de test : `DOCKER_REGISTRY_SERVER_URL` = `https://ghcr.io`.
+- À faire par l'utilisateur : se connecter une fois au site, ouvrir et fusionner les PR (étape 1, puis étape 2).
+- **Guide avec captures, privé** : `docs/12-guide-terraform-local/`, ignoré par Git, ne jamais le publier. Le compléter à chaque étape : `node capture.mjs`, puis `node build.mjs` (images attendues dans `figures.mjs`). Manquent les captures du portail Azure (extension Claude in Chrome non connectée).
 
 **En place depuis le 29/12**
 - Terraform 1.17.3, Azure CLI 2.94.1, connexion à Azure for Students. Si `terraform` ou `az` est introuvable : `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`.
 - *State* : groupe `flowlens-tfstate-rg`, stockage `flowlenstfstate5270` (Austria East, privé, versions conservées), conteneur `tfstate`. Rôle `Storage Blob Data Contributor` donné à l'utilisateur ; le coéquipier ne l'a pas.
 - `infra/versions.tf` et `.terraform.lock.hcl` : `terraform init` réussi, verrou du *state* vérifié.
 
-**À savoir pour l'étape 2**
+**À savoir**
 - `flowlens-rg` est en `spaincentral` : écrire `location = "spaincentral"` dans `azurerm_resource_group`, sinon Terraform voudrait recréer le groupe. Plan B1 : `ASP-flowlensrg-964c`.
 - Régions autorisées : Germany West Central, Austria East, Spain Central, Belgium Central, Denmark East.
 - Tout le code du guide passe `terraform validate` avec azurerm 5.16.0. Seul `plan` dira s'il correspond au vrai site.
