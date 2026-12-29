@@ -509,3 +509,6 @@ Thumbs.db
 *.tfstate*
 *.tfvars
 *.tfplan
+
+# --- Private guide with screenshots: stays on this PC ---
+docs/12-guide-terraform-local/
