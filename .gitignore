@@ -515,3 +515,5 @@ Thumbs.db
 docs/12-guide-terraform-local/
 docs/oral-local/
 /memory-bank/
+/.cline/
+/.clinerules/
