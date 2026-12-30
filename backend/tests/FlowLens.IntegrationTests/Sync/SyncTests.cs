@@ -299,6 +299,45 @@ public sealed class SyncTests(FlowLensApiFactory factory)
         (await db.Branches.SingleAsync(b => b.RepositoryId == repositoryId)).LastCommitAt.Should().NotBeNull();
     }
 
+    /// <summary>GitLab answers 401 without a token to some lists of a public project: notes, deployments.</summary>
+    [Fact]
+    public async Task FullSync_OfAPublicGitLabProjectWithoutToken_SkipsWhatGitLabHides()
+    {
+        var client = await TestAuth.CreateLoggedInClientAsync(factory);
+        var path = $"team/public-{Guid.NewGuid():N}";
+        var id = Random.Shared.Next();
+        var api = $"https://gitlab.com/api/v4/projects/{id}";
+        void Json(string url, string json) => factory.ProviderApi.Respond(url, HttpStatusCode.OK, json);
+        void Hidden(string url) => factory.ProviderApi.Respond(url, HttpStatusCode.Unauthorized, """{"message":"401 Unauthorized"}""");
+        Json($"https://gitlab.com/api/v4/projects/{Uri.EscapeDataString(path)}", $$"""{"id":{{id}},"path_with_namespace":"{{path}}","web_url":"https://gitlab.com/{{path}}","visibility":"public","default_branch":"main"}""");
+        Json($"{api}/repository/commits?with_stats=true&per_page=100&ref_name=main*", """
+            [{"id":"c1","author_name":"Omar","authored_date":"2026-12-01T09:00:00Z","stats":{"additions":7,"deletions":3}}]
+            """);
+        Json($"{api}/merge_requests?state=all&scope=all&order_by=updated_at&sort=desc&per_page=100*", """
+            [{"iid":3,"title":"Fix","state":"merged","source_branch":"fix","target_branch":"main","author":{"username":"omar"},
+              "created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-02T13:00:00Z","merged_at":"2026-12-02T13:00:00Z","closed_at":null}]
+            """);
+        Json($"{api}/merge_requests/3/commits?per_page=100", """[{"authored_date":"2026-12-01T08:00:00Z"}]""");
+        Hidden($"{api}/merge_requests/3/notes?sort=asc&per_page=100");
+        Json($"{api}/pipelines?per_page=100*", """[{"id":51,"ref":"main","status":"success","created_at":"2026-12-02T13:01:00Z","updated_at":"2026-12-02T13:06:00Z"}]""");
+        Hidden($"{api}/deployments?order_by=updated_at&sort=desc&per_page=100*");
+        var (project, jobId) = await AddRepositoryAsync(client, $"https://gitlab.com/{path}");
+
+        await factory.RunSyncAsync(jobId);
+
+        var job = await client.GetFromJsonAsync<SyncJobResponse>($"/api/v1/sync-jobs/{jobId}");
+        job!.Error.Should().BeNull();
+        job.Status.Should().Be("Succeeded");
+        job.Resources.Where(r => r.Count > 0).Select(r => (r.Name, r.Count)).Should().Equal(("commits", 1), ("pullRequests", 1), ("pipelines", 1));
+        (await client.GetFromJsonAsync<ProjectResponse>($"/api/v1/projects/{project}"))!.Status.Should().Be("Ready");
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var repositoryId = await RepositoryIdAsync(db, jobId);
+        var mergeRequest = await db.PullRequests.SingleAsync(p => p.RepositoryId == repositoryId);
+        mergeRequest.FirstCommitAt.Should().Be(new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc));
+        mergeRequest.FirstReviewAt.Should().BeNull();
+    }
+
     /// <summary>
     /// The repository, jobs, cursors and activity go with the project through ON DELETE CASCADE in PostgreSQL (the
     /// in-memory test database does not run it, so only the API side is checked here).
