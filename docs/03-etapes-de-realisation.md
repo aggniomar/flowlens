@@ -13,7 +13,7 @@
 |---|---|
 | Phase en cours | Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé (3.1 faite ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
 | Dernière tâche terminée | 3.1 Métriques DORA ([PR 30](https://github.com/aggniomar/flowlens/pull/30), en ligne) ; guide PDF [`09-guide-dora.pdf`](09-guide-dora.pdf) |
-| Prochaine tâche | Terraform et trois environnements, étape 2 ([`10-plan-terraform.md`](10-plan-terraform.md)) ; puis 3.5 Projets de la classe et 3.2 Webhooks |
+| Prochaine tâche | Terraform et trois environnements, fin de l'étape 3 ([`10-plan-terraform.md`](10-plan-terraform.md)) ; puis 3.5 Projets de la classe et 3.2 Webhooks |
 | Blocages | — |
 | Dernière mise à jour | 29/12/2026 |
 
@@ -625,3 +625,34 @@ Créer un projet FlowLens par groupe de la classe (environ 14) et analyser son d
 **Vérifications** : CI et Security réussis sur `9a371e2` ; adresse de l'image correcte après le redéploiement (`DOCKER|ghcr.io/…`, sans barre en trop) ; site `Healthy`.
 
 **Prochaine étape** : étape 3, test et pré-production, quand l'utilisateur le demande. Corriger d'abord la cause du problème d'image, sur le site de test.
+
+### 2026-12-29 23:00 — Terraform, étape 3 : code des deux sites écrit
+
+**Ce qui a été fait** : branche locale `feat/terraform-test-preprod` ; sites `flowlens-og-test` et `flowlens-og-preprod` ajoutés dans `infra/` avec leurs clés générées. Emplacements à remplir ajoutés dans `secrets.auto.tfvars` (ignoré par Git). Version PostgreSQL de production relevée dans Neon : 16.
+
+**Vérifications** : `terraform fmt -check` et `terraform validate` réussis. Ni `plan` ni `apply` : rien n'est créé dans Azure.
+
+**Prochaines étapes** : l'utilisateur fusionne `docs/terraform-step-2-done`, crée les bases Neon, les clés Brevo et les jetons GitHub, remplit le fichier ; puis `plan` lu ensemble.
+
+### 2026-12-29 23:53 — Terraform, étape 3 : test et pré-production créés
+
+**Ce qui a été fait**
+- Bases Neon, clés Brevo et jetons GitHub créés par l'utilisateur. Les deux adresses de base contenaient `-pooler` : retiré pour utiliser l'adresse directe.
+- `terraform apply` : 6 ajoutés (2 sites, 4 clés générées), 0 modifié, 0 supprimé.
+- Guide PDF privé complété pour l'étape 3 (onze images).
+
+**Vérifications** : les trois sites répondent `Healthy` avec la même version (`9a371e2`) ; second `plan` : `No changes` ; adresses d'image correctes ; `App__FrontendUrl` propre à chaque site.
+
+**Point à surveiller** : mémoire du plan B1 à 88 % avec les trois sites éveillés, contre environ 77 % avant. La limite fixée est 85 %. Nouvelle mesure après 30 minutes sans visite.
+
+**Pas encore vérifié** : inscription, e-mail et connexion sur les deux nouveaux sites ; sommeil des bases Neon.
+
+### 2026-12-30 00:24 — Terraform, étape 3 : mémoire et sommeil mesurés
+
+**Mesures** (30 minutes sans visite)
+- Mémoire du plan B1 : environ 77 % avec la production seule, jusqu'à 89 % après la création des deux sites, 83 % à la fin.
+- Les deux nouveaux sites restent chargés (environ 81 Mo chacun) avec 0 requête, et leurs bases Neon restent actives : **elles ne s'endorment pas**, contrairement à ce que le plan prévoyait.
+
+**Cause probable, non confirmée** : Hangfire interroge la base en continu, comme en production.
+
+**Prochaines étapes** : décider de l'arrêt des sites hors usage ; inscription, e-mail et connexion par l'utilisateur ; ouvrir et fusionner la PR.

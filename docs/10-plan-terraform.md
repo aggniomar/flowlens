@@ -1,6 +1,6 @@
 # FlowLens — Plan : Terraform et trois environnements
 
-> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Étapes 1 et 2 terminées le 29/12, PR 35 et 36 fusionnées. Prochaine : étape 3.
+> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée. Étapes 1 et 2 terminées le 29/12, PR 35 et 36 fusionnées. Étape 3 : sites créés le 29/12, vérifications en cours.
 > Une case cochée = étape faite et vérifiée.
 > Pas à pas complet, avec le code : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais).
 
@@ -48,7 +48,7 @@ Vérifier le prix et le crédit restant dans Azure avant l'étape 3.
 
 **Point à surveiller, déjà vrai aujourd'hui** : Neon offre 100 CU-heures par mois et par projet, soit environ 400 heures à la taille minimale (0,25 CU). Un mois en compte environ 730. Si nos tâches de fond gardent la base de production éveillée, elle peut être **suspendue avant la fin du mois**. Dans ce cas, l'offre payante coûterait environ 19 $ par mois (182 CU-heures × 0,106 $), hors stockage. Regarder **Usage** dans Neon avant de décider.
 
-En test et en pré-production, sans Always On, le site devrait s'endormir quand personne ne l'utilise, et sa base aussi. À vérifier à l'étape 3.
+En test et en pré-production, sans Always On, le site devait s'endormir quand personne ne l'utilise, et sa base aussi. **Mesuré le 30/12 : ce n'est pas le cas** après 30 minutes sans visite. Cause probable, non confirmée : Hangfire interroge la base en continu.
 
 ## 3. Règles valables partout
 
@@ -103,14 +103,14 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 
 ## Étape 3 — Créer test et pré-production
 
-- [ ] Créer deux projets Neon, `flowlens-test` et `flowlens-preprod` : Francfort, même version de PostgreSQL que la production, sans *pooling*.
-- [ ] Générer `DataProtection__Secret` et `Jwt__SigningKey` pour chacun avec `random_bytes` (48 octets, base64). Créer une clé Brevo par environnement ; le quota de 300 e-mails par jour reste commun.
-- [ ] Appeler le module deux fois : `always_on = false`, `health_check_path = null` (des contrôles réguliers garderaient le site éveillé).
-- [ ] `terraform plan` : **2 sites ajoutés, 0 to change, 0 to destroy**, plus les secrets générés. Puis `apply`.
-- [ ] Vérifier sur chaque site : `/health`, inscription, e-mail dont le lien mène au **même** site, connexion. Un compte créé en test ne doit pas exister en production.
-- [ ] Regarder la mémoire du plan B1 avec les trois sites actifs. Au-dessus de 85 % : arrêter le site de test hors usage, ou revoir le choix du plan.
-- [ ] Après 30 minutes sans visite, vérifier dans Neon que les deux nouvelles bases dorment. Sinon, arrêter ces sites hors usage.
-- [ ] Commit : `feat: add the test and pre-production sites`
+- [x] Créer deux projets Neon, `flowlens-test` et `flowlens-preprod` : Francfort, même version de PostgreSQL que la production, sans *pooling*. *(PostgreSQL 16. Les adresses copiées contenaient `-pooler` : retiré du nom d'hôte.)*
+- [x] Générer `DataProtection__Secret` et `Jwt__SigningKey` pour chacun avec `random_bytes` (48 octets, base64). Créer une clé Brevo par environnement ; le quota de 300 e-mails par jour reste commun. *(Clés limitées aux e-mails transactionnels.)*
+- [x] Appeler le module deux fois : `always_on = false`, `health_check_path = null` (des contrôles réguliers garderaient le site éveillé).
+- [x] `terraform plan` : **2 sites ajoutés, 0 to change, 0 to destroy**, plus les secrets générés. Puis `apply`. *(6 ajoutés, 0 modifié, 0 supprimé ; second `plan` : `No changes`.)*
+- [ ] Vérifier sur chaque site : `/health`, inscription, e-mail dont le lien mène au **même** site, connexion. Un compte créé en test ne doit pas exister en production. *(`/health` et `/version.txt` vérifiés sur les trois sites ; inscription, e-mail et connexion à faire par l'utilisateur.)*
+- [x] Regarder la mémoire du plan B1 avec les trois sites actifs. Au-dessus de 85 % : arrêter le site de test hors usage, ou revoir le choix du plan. *(77 % avant, jusqu'à 89 % après la création, 83 % après 30 minutes sans visite. Arrêt hors usage à décider avec l'utilisateur.)*
+- [ ] Après 30 minutes sans visite, vérifier dans Neon que les deux nouvelles bases dorment. Sinon, arrêter ces sites hors usage. *(Vérifié le 30/12 : elles ne dorment pas, et les deux sites restent chargés. Arrêt à décider.)*
+- [x] Commit : `feat: add the test and pre-production sites`
 
 **Terminé quand** : trois adresses répondent, avec trois bases séparées.
 

@@ -5,21 +5,29 @@
 **État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). 3.1 DORA, guide PDF et messages du site fusionnés (PR 30 et 31), version en ligne `f39a930`.
 
 **À faire, dans l'ordre**
-1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` ; étapes 1 et 2 appliquées, suite : étape 3 (voir « Terraform : où en est-on » ci-dessous). Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
+1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` ; étapes 1 et 2 terminées, étape 3 appliquée, vérifications en cours (voir « Terraform : où en est-on » ci-dessous). Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
 2. Projets de la classe (demande de l'encadrant, environ 14 dépôts) : tâches et constats en 3.5 et dans le journal du 28/12. L'utilisateur récupère les liens.
 3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags.
 
-**Branches** : PR 35 (étape 1) et 36 (étape 2) fusionnées le 29/12, `main` = `9a371e2`. Mise à jour des docs sur `docs/terraform-step-2-done`, à commiter. Pour l'étape 3, repartir de `main` à jour. Un commit par idée terminée, une PR par étape. `main` est protégée : passer par une branche et une PR.
+**Branches** : PR 35 (étape 1) et 36 (étape 2) fusionnées le 29/12, `main` = `9a371e2`. Étape 3 sur `feat/terraform-test-preprod`, qui contient aussi `docs/terraform-step-2-done` : une seule PR pour les deux, à ouvrir et fusionner par l'utilisateur. Un commit par idée terminée, une PR par étape. `main` est protégée : passer par une branche et une PR.
 
 ### Terraform : où en est-on
 
-Prochaine : étape 3, seulement quand l'utilisateur le demande. Détails : `docs/12-guide-terraform.pdf`, section 3. Montrer chaque `plan` et attendre l'accord avant `apply`.
+Étape 3 : cases restantes dans `docs/10-plan-terraform.md`. Montrer chaque `plan` et attendre l'accord avant `apply`.
+
+**Étape 3 appliquée le 29/12**
+- `https://flowlens-og-test.azurewebsites.net` et `https://flowlens-og-preprod.azurewebsites.net` créés, `Healthy`, même version que la production (`9a371e2`). Production non modifiée ; second `plan` : `No changes`. Adresse d'image correcte sur les trois sites.
+- Trois bases Neon séparées, PostgreSQL 16, adresses directes (sans `-pooler`).
+- Mémoire du plan B1 : environ 77 % avec la production seule, **jusqu'à 89 % après la création**, puis 83 % après 30 minutes sans visite (limite : 85 %).
+- **Les deux sites et leurs bases ne s'endorment pas** (30 minutes sans aucune requête, toujours chargés, bases actives). Cause probable, non confirmée : Hangfire. À décider : arrêter ces sites hors usage (`az webapp stop`), ou régler la cause, qui touche aussi le quota Neon de production.
+- Reste : inscription, e-mail et connexion sur les deux sites (utilisateur) ; décision sur l'arrêt hors usage ; PR à ouvrir et fusionner.
+- Jetons GitHub de test et de pré-production : durée proposée par défaut, 30 jours (28/01/2027). À vérifier avec l'utilisateur.
 
 **Étape 2 appliquée le 29/12**
 - Groupe, plan B1 et site importés ; verrous `keep-site` et `keep-plan` ; second `plan` : `No changes`. Site `Healthy`, version `f39a930`, secrets identiques (`compare-secrets.ps1`).
 - **Piège** : en modifiant le site, azurerm 5.16.0 a réécrit l'image en `DOCKER|/ghcr.io/…` (barre en trop), sans que `plan` le montre. Remise à la main. Cause probable, non confirmée : adresse de registre vide après l'import. Tant que ce n'est pas corrigé, **ne pas appliquer un `plan` qui modifie `flowlens-og`**, et vérifier `linuxFxVersion` après chaque `apply`. Piste à essayer sur le site de test : `DOCKER_REGISTRY_SERVER_URL` = `https://ghcr.io`.
 - Connexion sur le site confirmée par l'utilisateur.
-- **Guide avec captures, privé** : `docs/12-guide-terraform-local/`, ignoré par Git, ne jamais le publier. Le compléter à chaque étape : `node capture.mjs`, puis `node build.mjs` (images attendues dans `figures.mjs`). Étapes 1 et 2 complètes, portail Azure compris (rogner le bandeau du haut, qui montre l'e-mail, et masquer l'identifiant d'abonnement).
+- **Guide avec captures, privé** : `docs/12-guide-terraform-local/`, ignoré par Git, ne jamais le publier. Le compléter à chaque étape : `node capture.mjs`, puis `node build.mjs` (images attendues dans `figures.mjs`). Étapes 1 à 3 illustrées, portail Azure compris (rogner le bandeau du haut, qui montre l'e-mail, et masquer l'identifiant d'abonnement).
 
 **En place depuis le 29/12**
 - Terraform 1.17.3, Azure CLI 2.94.1, connexion à Azure for Students. Si `terraform` ou `az` est introuvable : `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`.
