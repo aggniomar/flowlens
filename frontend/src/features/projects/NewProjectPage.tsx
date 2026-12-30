@@ -5,11 +5,9 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '@/api/client'
 import { applyServerErrors } from '@/components/form/applyServerErrors'
-import { FormField } from '@/components/form/FormField'
 import { Alert } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { ProjectFields } from './ProjectFields'
 import { projectsApi, projectsQueryKey } from './projectsApi'
 import { projectSchema, type ProjectForm } from './schemas'
 import { WizardSteps } from './WizardSteps'
@@ -23,10 +21,7 @@ export function NewProjectPage() {
     resolver: zodResolver(projectSchema),
     defaultValues: { name: '', description: '' },
   })
-  const {
-    register,
-    formState: { errors, isSubmitting },
-  } = form
+  const { isSubmitting } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null)
@@ -55,21 +50,7 @@ export function NewProjectPage() {
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         {error && <Alert variant="error">{error}</Alert>}
-        <FormField id="name" label="Nom du projet" error={errors.name?.message}>
-          <Input id="name" aria-invalid={errors.name ? true : undefined} {...register('name')} />
-        </FormField>
-        <FormField
-          id="description"
-          label="Description"
-          optional
-          error={errors.description?.message}
-        >
-          <Textarea
-            id="description"
-            aria-invalid={errors.description ? true : undefined}
-            {...register('description')}
-          />
-        </FormField>
+        <ProjectFields form={form} />
         <div className="flex gap-3">
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Création…' : 'Créer le projet'}

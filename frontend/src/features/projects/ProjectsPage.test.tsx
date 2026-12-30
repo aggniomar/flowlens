@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ProjectsPage } from './ProjectsPage'
 import { aProject, doraMetrics, jsonResponse, renderWithProviders } from './testUtils'
 
@@ -104,6 +105,53 @@ describe('ProjectsPage', () => {
     await waitFor(() => expect(urls.some((u) => u.includes('/metrics/dora'))).toBe(true))
     expect(await within(card).findAllByText('—')).toHaveLength(2)
     expect(within(card).getByRole('link')).toHaveAttribute('href', '/projects/p1')
+  })
+
+  it('shows a taken name in the edit window of a card', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) =>
+      init?.method === 'PATCH'
+        ? jsonResponse(
+            {
+              type: 'https://flowlens.dev/errors/project-name-taken',
+              title: 'Vous avez déjà un projet avec ce nom.',
+              status: 409,
+            },
+            409,
+          )
+        : jsonResponse([aProject({ name: 'Vide' })]),
+    )
+    renderWithProviders('/projects', <ProjectsPage />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Modifier « Vide »' }))
+    await user.type(screen.getByLabelText('Nom du projet'), ' 2')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await screen.findByText('Vous avez déjà un projet avec ce nom.')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Modifier le projet' })).toBeInTheDocument()
+  })
+
+  it('deletes a project from its card and stays on the list', async () => {
+    let projects = [aProject({ id: 'p1', name: 'Essai' }), aProject({ id: 'p2', name: 'Gardé' })]
+    const deleted: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (init?.method === 'DELETE') {
+        deleted.push(String(input))
+        projects = projects.slice(1)
+        return new Response(null, { status: 204 })
+      }
+      return jsonResponse(projects)
+    })
+    renderWithProviders('/projects', <ProjectsPage />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Supprimer « Essai »' }))
+    expect(deleted).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+
+    await waitFor(() => expect(screen.queryByText('Essai')).not.toBeInTheDocument())
+    expect(screen.getByText('Gardé')).toBeInTheDocument()
+    expect(deleted).toEqual(['/api/v1/projects/p1'])
   })
 
   it('shows an error when the list cannot be loaded', async () => {

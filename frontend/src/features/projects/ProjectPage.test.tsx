@@ -138,13 +138,41 @@ describe('ProjectPage', () => {
     expect(screen.getByRole('button', { name: 'Resynchroniser' })).toBeEnabled()
   })
 
+  it('changes the name and clears the description', async () => {
+    const saved: unknown[] = []
+    let project = aProject({ id: 'p1', name: 'Essai', description: 'Ancienne' })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/sync-jobs')) return jsonResponse([])
+      if (init?.method === 'PATCH') {
+        saved.push(JSON.parse(init.body as string))
+        project = { ...project, name: 'Boutique', description: null }
+      }
+      return jsonResponse(project)
+    })
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Modifier « Essai »' }))
+    const name = screen.getByLabelText('Nom du projet')
+    expect(name).toHaveValue('Essai')
+    await user.clear(name)
+    await user.type(name, 'Boutique')
+    await user.clear(screen.getByLabelText(/Description/))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await screen.findByRole('heading', { name: 'Boutique' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(saved).toEqual([{ name: 'Boutique', description: '' }])
+  })
+
   it('deletes the project after a confirmation and goes back to the list', async () => {
     const calls = mockApi([[]], aProject({ id: 'p1', name: 'Essai' }))
     renderPage()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Supprimer le projet' }))
+    await user.click(await screen.findByRole('button', { name: 'Supprimer « Essai »' }))
     expect(screen.getByRole('alertdialog', { name: 'Supprimer « Essai » ?' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Annuler' })).toHaveFocus())
     expect(calls).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
 
@@ -157,10 +185,10 @@ describe('ProjectPage', () => {
     renderPage()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Supprimer le projet' }))
+    await user.click(await screen.findByRole('button', { name: 'Supprimer « Essai »' }))
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(calls).toEqual([])
   })
 
