@@ -87,7 +87,7 @@ export function HomePage() {
         </ol>
       </section>
 
-      <section id="metriques" className="scroll-mt-8 space-y-6">
+      <section className="space-y-6">
         <Reveal from="right">
           <h2 className="text-3xl font-semibold tracking-tight">
             Les 5 métriques DORA, expliquées simplement

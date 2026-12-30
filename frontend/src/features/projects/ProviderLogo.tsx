@@ -1,4 +1,5 @@
 import type { GitProvider } from '@/api/types'
+import { cn } from '@/lib/utils'
 
 const logos: Record<GitProvider, { color: string; viewBox: string; path: string }> = {
   GitHub: {
@@ -19,13 +20,23 @@ const logos: Record<GitProvider, { color: string; viewBox: string; path: string 
 }
 
 /** A provider's logo on a square of its brand colour. */
-export function ProviderLogo({ provider }: { provider: GitProvider }) {
+export function ProviderLogo({
+  provider,
+  className,
+}: {
+  provider: GitProvider
+  className?: string
+}) {
   const { color, viewBox, path } = logos[provider]
   return (
     <span
-      className={`flex size-15 items-center justify-center rounded-2xl text-white shadow-lg shadow-black/10 ${color}`}
+      className={cn(
+        'flex size-15 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg shadow-black/10',
+        color,
+        className,
+      )}
     >
-      <svg viewBox={viewBox} className="size-7 fill-current" aria-hidden>
+      <svg viewBox={viewBox} className="size-[47%] fill-current" aria-hidden>
         <path d={path} />
       </svg>
     </span>

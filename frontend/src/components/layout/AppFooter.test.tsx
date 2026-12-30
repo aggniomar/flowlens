@@ -19,10 +19,11 @@ it('helps a visitor to sign up, and opens other sites in a new tab', () => {
   renderFooter('anonymous')
 
   expect(screen.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute('href', '/register')
-  expect(screen.getByRole('link', { name: 'Les 5 métriques' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Comment ça marche' })).toHaveAttribute(
     'href',
-    '/#metriques',
+    '/#etapes',
   )
+  expect(screen.queryByRole('link', { name: 'Mes projets' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Accueil' })).not.toHaveAttribute('target')
   expect(screen.getByRole('link', { name: /GitHub/ })).toHaveAttribute('target', '_blank')
 })
