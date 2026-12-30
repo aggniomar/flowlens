@@ -439,6 +439,6 @@
 
 ### 2026-12-30 02:18 — Nettoyage du dépôt : fichiers gardés sur le PC
 
-**Ce qui a été fait** (branche `docs/clean-steps`) : à la demande de l'utilisateur, les guides PDF, les notes de travail et les règles de l'assistant local (`.cline`, `.clinerules`) sont retirés du dépôt et ignorés par Git. Ils restent sur le PC, et dans l'historique Git.
+**Ce qui a été fait** (branche `docs/clean-steps`) : à la demande de l'utilisateur, les guides PDF, les notes de travail et les règles et le guide de l'assistant local (`.cline`, `.clinerules`, `04-guide-llm-local.md`) sont retirés du dépôt et ignorés par Git. Ils restent sur le PC, et dans l'historique Git.
 
 **Prochaine étape** : fusion de la branche par l'utilisateur.

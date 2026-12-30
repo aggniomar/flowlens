@@ -21,14 +21,9 @@
 
 ## Phase 0 — Fondations
 
-### 0.0 Assistant IA local
-- [x] A+B — Installer l'assistant IA local (Ollama + Cline) en suivant [`04-guide-llm-local.md`](04-guide-llm-local.md) et tester qu'il répond.
-  - Ollama + `qwen3-coder:30b` dans VS Code via Cline, règles du projet dans `.clinerules`.
-  - Modèles Ollama stockés sur `D:\ollama\models` (variable `OLLAMA_MODELS`) ; variante `qwen3-coder-32k` (contexte 32K) créée et testée : 33 %/67 % CPU/GPU.
-
 ### 0.1 Organisation et dépôt
 - [x] A+B — Créer le dépôt GitHub public `flowlens`.
-- [x] B — Ajouter `README.md`, `.gitignore` (VisualStudio + Node), `LICENSE`, dossier `docs/` avec les documents du projet, et le fichier `.clinerules` fourni à la racine.
+- [x] B — Ajouter `README.md`, `.gitignore` (VisualStudio + Node), `LICENSE` et le dossier `docs/` avec les documents du projet.
 - [x] B — Protéger `main` : PR obligatoire, pas de push forcé. *(Aucune approbation exigée par la règle GitHub.)*
 - [x] B — Ajouter `.github/pull_request_template.md` et la convention Conventional Commits dans le README.
 
