@@ -42,8 +42,8 @@ public abstract class GitProviderBase(IHttpClientFactory httpClientFactory) : IG
 
     /// <summary>
     /// Every item of every page of a list endpoint, one page in memory at a time. <paramref name="arrayProperty"/> names
-    /// the list when the page is an object (GitHub Actions: <c>workflow_runs</c>). A 403/404 (feature turned off) is an
-    /// empty list.
+    /// the list when the page is an object (GitHub Actions: <c>workflow_runs</c>). A 403/404 (feature turned off), or a 401
+    /// without a token, is an empty list.
     /// </summary>
     public async IAsyncEnumerable<JsonElement> GetAllAsync(
         Uri firstPage,
@@ -75,7 +75,11 @@ public abstract class GitProviderBase(IHttpClientFactory httpClientFactory) : IG
 
     protected abstract Uri? NextPage(HttpResponseMessage response, Uri current);
 
-    /// <summary>The response, or null for 403/404 (no access or does not exist). Throws <see cref="ProviderException"/> otherwise.</summary>
+    /// <summary>
+    /// The response, or null for 403/404 (no access or does not exist). Throws <see cref="ProviderException"/> otherwise.
+    /// A 401 without a token is also null: GitLab hides some lists of a public project (merge request notes, deployments)
+    /// from anonymous callers, and no token was refused.
+    /// </summary>
     protected async Task<HttpResponseMessage?> SendAsync(Uri url, string? token, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -109,6 +113,7 @@ public abstract class GitProviderBase(IHttpClientFactory httpClientFactory) : IG
 
             return response.StatusCode switch
             {
+                HttpStatusCode.Unauthorized when string.IsNullOrEmpty(token) => null,
                 HttpStatusCode.Unauthorized => throw new ProviderException(ProviderErrorKind.Unauthorized, $"{Type} refused the token"),
                 HttpStatusCode.Forbidden or HttpStatusCode.NotFound => null,
                 _ => throw new ProviderException(ProviderErrorKind.Unavailable, $"{Type} answered {(int)response.StatusCode}"),
