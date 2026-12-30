@@ -1,4 +1,4 @@
-/* Motion of the home page. Visitors who ask their system for less motion get a still page. */
+/* Motion of the home and profile pages. Visitors who ask their system for less motion get a still page. */
 
 .reveal {
   transition:
