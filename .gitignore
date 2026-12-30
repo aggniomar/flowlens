@@ -510,5 +510,7 @@ Thumbs.db
 *.tfvars
 *.tfplan
 
-# --- Private guide with screenshots: stays on this PC ---
+# --- PDF guides and oral preparation: stay on this PC ---
+*.pdf
 docs/12-guide-terraform-local/
+docs/oral-local/
