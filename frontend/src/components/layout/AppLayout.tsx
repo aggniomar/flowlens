@@ -1,7 +1,9 @@
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/useAuth'
 import { cn } from '@/lib/utils'
+import { AppFooter } from './AppFooter'
+import { FlowLensMark } from './FlowLensMark'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -19,10 +21,11 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className="border-b">
         <nav className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
-          <NavLink to="/" className="mr-6 text-lg font-semibold">
+          <NavLink to="/" className="mr-6 flex items-center gap-2 text-lg font-semibold">
+            <FlowLensMark className="size-6" />
             FlowLens
           </NavLink>
           {status === 'authenticated' && (
@@ -57,6 +60,9 @@ export function AppLayout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
+      <AppFooter />
+      {/* A new page opens at its top, or at the part named in the link (/#metriques). */}
+      <ScrollRestoration />
     </div>
   )
 }
