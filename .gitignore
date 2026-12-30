@@ -514,3 +514,4 @@ Thumbs.db
 *.pdf
 docs/12-guide-terraform-local/
 docs/oral-local/
+/memory-bank/
