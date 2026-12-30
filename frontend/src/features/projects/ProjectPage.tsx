@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { Alert } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DeleteProjectButton } from './DeleteProjectButton'
+import { EditProjectButton } from './EditProjectButton'
 import { projectsApi, projectsQueryKey } from './projectsApi'
 import { projectStatusClasses, projectStatusLabels } from './projectStatus'
 import { isInProgress, syncApi, syncJobsQueryKey } from './syncApi'
@@ -26,6 +27,7 @@ const pollInterval = 2_000
  */
 export function ProjectPage() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const jobs = useQuery({
@@ -80,18 +82,26 @@ export function ProjectPage() {
   return (
     <section className="mx-auto flex max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
           <h1 className="text-2xl font-semibold break-words">{p.name}</h1>
           {p.description && <p className="text-sm text-muted-foreground">{p.description}</p>}
         </div>
-        <span
-          className={cn(
-            'rounded-full px-2.5 py-0.5 text-xs font-medium',
-            projectStatusClasses[p.status],
-          )}
-        >
-          {projectStatusLabels[p.status]}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={cn(
+              'mr-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
+              projectStatusClasses[p.status],
+            )}
+          >
+            {projectStatusLabels[p.status]}
+          </span>
+          <EditProjectButton project={p} />
+          <DeleteProjectButton
+            projectId={p.id}
+            name={p.name}
+            onDeleted={() => navigate('/projects')}
+          />
+        </div>
       </div>
 
       {p.provider === null ? (
@@ -135,8 +145,6 @@ export function ProjectPage() {
           <ProjectDashboard projectId={p.id} lastSyncAt={p.lastSyncAt} />
         </Suspense>
       )}
-
-      <DeleteProjectButton projectId={p.id} name={p.name} />
 
       <Link to="/projects" className="text-sm underline underline-offset-4">
         Retour à mes projets
