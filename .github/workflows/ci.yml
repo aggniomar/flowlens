@@ -73,3 +73,18 @@ jobs:
       - run: npm run format:check
       - run: npm run test
       - run: npm run build
+
+  # Checks the files only: no access to Azure, no secret.
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
