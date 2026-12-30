@@ -1,26 +1,38 @@
 # Contexte actuel (à réécrire à la fin de chaque tâche)
 
-## Reprendre ici (29/12/2026)
+## Reprendre ici (30/12/2026)
 
-**État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). 3.1 DORA, guide PDF et messages du site fusionnés (PR 30 et 31), version en ligne `f39a930`.
+**État** : FlowLens est en ligne : https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net. Chaque fusion sur `main` le met à jour (CI, puis CD). 3.1 DORA, guide PDF et messages du site fusionnés (PR 30 et 31). PR 37 (Terraform, étape 3) fusionnée le 30/12, version en ligne `64df6e7`.
 
 **À faire, dans l'ordre**
-1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` ; étapes 1 et 2 terminées, étape 3 appliquée, vérifications en cours (voir « Terraform : où en est-on » ci-dessous). Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
-2. Projets de la classe (demande de l'encadrant, environ 14 dépôts) : tâches et constats en 3.5 et dans le journal du 28/12. L'utilisateur récupère les liens.
-3. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags.
+1. **Terraform et trois environnements : accepté, un seul plan B1 partagé.** Suivre `docs/10-plan-terraform.md` ; étapes 1 à 3 faites (reste un essai d'inscription), **suite : étape 4** (voir « Terraform : où en est-on » ci-dessous). Pas à pas pour l'utilisateur : `docs/12-guide-terraform.pdf`. L'utilisateur n'a jamais utilisé Terraform : expliquer simplement, demander avant chaque installation, lire chaque `terraform plan` avec lui.
+2. **Quota Neon de production, avant le 17/01 environ** : trouver pourquoi la base ne dort jamais (piste : Hangfire). Arrêter les sites de test et de pré-production n'y change rien. Proposer une solution, ne rien modifier sans accord.
+3. Projets de la classe (demande de l'encadrant, environ 14 dépôts) : tâches et constats en 3.5 et dans le journal du 28/12. L'utilisateur récupère les liens.
+4. Webhooks (3.2), CodeQL et Trivy (4.1), Bitbucket si le temps le permet, répétition, tags.
 
-**Branches** : PR 35 (étape 1) et 36 (étape 2) fusionnées le 29/12, `main` = `9a371e2`. Étape 3 sur `feat/terraform-test-preprod`, qui contient aussi `docs/terraform-step-2-done` : une seule PR pour les deux, à ouvrir et fusionner par l'utilisateur. Un commit par idée terminée, une PR par étape. `main` est protégée : passer par une branche et une PR.
+**Branches** : PR 35, 36 et 37 (étapes 1 à 3) fusionnées, `main` = `64df6e7`. Étape 4 et mise à jour des docs : branche `ci/three-environments`, partie de `main`. Un commit par idée terminée, une PR par étape. `main` est protégée : passer par une branche et une PR.
 
 ### Terraform : où en est-on
 
-Étape 3 : cases restantes dans `docs/10-plan-terraform.md`. Montrer chaque `plan` et attendre l'accord avant `apply`.
+**Prochaine : étape 4**, faire passer chaque version par test, pré-production, puis production après accord. Cases dans `docs/10-plan-terraform.md`, code complet dans `docs/12-guide-terraform.pdf`, section 4. Montrer chaque `plan` et attendre l'accord avant `apply`.
+
+**Étape 4, ordre et pièges**
+1. Demander à l'utilisateur si l'inscription, l'e-mail et la connexion ont été essayés sur les deux nouveaux sites (dernier point de l'étape 3).
+2. **Fait le 30/12** : `deploy.yml`, `cd.yml` et `ci.yml` écrits et contrôlés sur le PC (pas encore essayés dans GitHub Actions). Aucun effet en ligne avant la fusion.
+3. L'utilisateur télécharge les trois profils de publication et les enregistre dans les environnements GitHub `test`, `preprod` et `production`. Ce sont des secrets : lui ouvrir les pages, ne jamais les lire ni les afficher.
+4. Protéger `production` : les deux membres en *required reviewers*, limité à `main`, **Prevent self-review** décoché.
+5. Supprimer les trois valeurs au niveau du dépôt **juste avant** de fusionner : entre les deux, l'ancien CD ne déploie plus.
+6. **Démarrer les sites de test et de pré-production avant chaque fusion** : un site arrêté ne reçoit pas de version et bloque la chaîne avant la production.
+7. Ces deux sites utilisent l'étiquette d'image `main` jusqu'au premier déploiement de l'étape 4.
+
+**Décidé par l'utilisateur le 30/12** : pas d'automatisation du sommeil. Il arrête lui-même test et pré-production quand il a fini, et les redémarre en revenant (portail Azure, ou `az webapp stop` / `az webapp start -g flowlens-rg -n flowlens-og-test` et `flowlens-og-preprod`). Jamais `flowlens-og`. Vérifier leur état avant chaque fusion.
 
 **Étape 3 appliquée le 29/12**
 - `https://flowlens-og-test.azurewebsites.net` et `https://flowlens-og-preprod.azurewebsites.net` créés, `Healthy`, même version que la production (`9a371e2`). Production non modifiée ; second `plan` : `No changes`. Adresse d'image correcte sur les trois sites.
 - Trois bases Neon séparées, PostgreSQL 16, adresses directes (sans `-pooler`).
 - Mémoire du plan B1 : environ 77 % avec la production seule, **jusqu'à 89 % après la création**, puis 83 % après 30 minutes sans visite (limite : 85 %).
-- **Les deux sites et leurs bases ne s'endorment pas** (30 minutes sans aucune requête, toujours chargés, bases actives). Cause probable, non confirmée : Hangfire. À décider : arrêter ces sites hors usage (`az webapp stop`), ou régler la cause, qui touche aussi le quota Neon de production.
-- Reste : inscription, e-mail et connexion sur les deux sites (utilisateur) ; décision sur l'arrêt hors usage ; PR à ouvrir et fusionner.
+- **Les deux sites et leurs bases ne s'endorment pas** (30 minutes sans aucune requête, toujours chargés, bases actives). Cause probable, non confirmée : Hangfire. D'où l'arrêt à la main.
+- Reste : inscription, e-mail et connexion sur les deux sites (utilisateur), pas encore confirmées.
 - Jetons GitHub de test et de pré-production : durée proposée par défaut, 30 jours (28/01/2027). À vérifier avec l'utilisateur.
 
 **Étape 2 appliquée le 29/12**
@@ -42,7 +54,7 @@
 
 **Si `az` reste bloqué** (constaté le 29/12) : sur ce PC, les serveurs Microsoft ne répondent pas en IPv6, alors qu'ils répondent en IPv4. Azure CLI essaie IPv6 d'abord et le code de connexion expire (`AADSTS70008`). Contournement temporaire, à refaire après un redémarrage, dans un PowerShell administrateur : `netsh interface ipv6 set prefixpolicy ::ffff:0:0/96 46 4 store=active`. Annuler : même commande avec `35`. Test : `curl.exe -6 -m 8 https://management.azure.com`. La fenêtre de compte Windows est désactivée (`core.enable_broker_on_windows=false`) : la connexion passe par le navigateur.
 
-**Neon, à décider avec l'utilisateur** : 40,06 CU-heures du 23 au 29/12, environ 6 par jour, soit une base éveillée en permanence. À ce rythme, les 100 CU-heures gratuites de janvier seraient épuisées vers le 17, et la base de production suspendue. Cause probable, non vérifiée : Hangfire interroge la base en continu.
+**Neon, production** : 40,06 CU-heures du 23 au 29/12, environ 6 par jour, soit une base éveillée en permanence. À ce rythme, les 100 CU-heures gratuites de janvier seraient épuisées vers le 17, et la base de production suspendue. Cause probable, non vérifiée : Hangfire interroge la base en continu.
 
 **Crédit Azure (29/12)** : 97 $ sur 100, expire le 22/12/2027 ; 2,85 $ dépensés en décembre.
 
