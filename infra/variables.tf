@@ -19,3 +19,13 @@ variable "production_secrets" {
   type      = map(string)
   sensitive = true
 }
+
+variable "test_secrets" {
+  type      = map(string)
+  sensitive = true
+}
+
+variable "preprod_secrets" {
+  type      = map(string)
+  sensitive = true
+}

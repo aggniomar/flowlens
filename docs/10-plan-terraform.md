@@ -1,6 +1,6 @@
 # FlowLens — Plan : Terraform et trois environnements
 
-> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée (étape 1). Étapes 1 et 2 appliquées le 29/12 (restent : le crédit Azure à noter, une connexion sur le site à essayer, la PR de l'étape 2).
+> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée. Étapes 1 et 2 terminées le 29/12, PR 35 et 36 fusionnées. Étape 3 : sites créés le 29/12, vérifications en cours.
 > Une case cochée = étape faite et vérifiée.
 > Pas à pas complet, avec le code : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais).
 
@@ -48,7 +48,7 @@ Vérifier le prix et le crédit restant dans Azure avant l'étape 3.
 
 **Point à surveiller, déjà vrai aujourd'hui** : Neon offre 100 CU-heures par mois et par projet, soit environ 400 heures à la taille minimale (0,25 CU). Un mois en compte environ 730. Si nos tâches de fond gardent la base de production éveillée, elle peut être **suspendue avant la fin du mois**. Dans ce cas, l'offre payante coûterait environ 19 $ par mois (182 CU-heures × 0,106 $), hors stockage. Regarder **Usage** dans Neon avant de décider.
 
-En test et en pré-production, sans Always On, le site devrait s'endormir quand personne ne l'utilise, et sa base aussi. À vérifier à l'étape 3.
+En test et en pré-production, sans Always On, le site devait s'endormir quand personne ne l'utilise, et sa base aussi. **Mesuré le 30/12 : ce n'est pas le cas** après 30 minutes sans visite. Cause probable, non confirmée : Hangfire interroge la base en continu.
 
 ## 3. Règles valables partout
 
@@ -79,7 +79,7 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 - [x] Terminer le commit et la PR des documents en cours, puis créer `feat/terraform-environments` depuis `main` à jour.
 - [x] Avec accord, installer Terraform et Azure CLI. Vérifier : `terraform version`, `az version`. *(1.17.3 et 2.94.1)*
 - [x] L'utilisateur se connecte avec `az login`. Vérifier : `az account show` affiche l'abonnement étudiant.
-- [ ] Noter la consommation Neon et le crédit Azure restant. *(Neon : 40,06 CU-heures le 29/12. Reste : le crédit Azure.)*
+- [x] Noter la consommation Neon et le crédit Azure restant. *(29/12 — Neon : 40,06 CU-heures ; Azure : 97 $ sur 100, expire le 22/12/2027, 2,85 $ dépensés en décembre.)*
 - [x] Ajouter à `.gitignore` : `.terraform/`, `*.tfstate*`, `*.tfvars`, `*.tfplan`. Vérifier avec `git check-ignore infra/secrets.auto.tfvars`.
 - [x] Créer un stockage Azure privé avec un conteneur `tfstate`, le *versioning* activé et le rôle `Storage Blob Data Contributor` pour l'utilisateur. Si Austria East le refuse, prendre une autre région autorisée.
 
@@ -95,7 +95,7 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 - [x] Copier les valeurs actuelles de production dans `secrets.auto.tfvars`, à l'identique (par l'utilisateur).
 - [x] Écrire les blocs `import` pour `flowlens-rg`, le plan B1 et `flowlens-og`, avec leurs vrais identifiants Azure.
 - [x] Lancer `terraform plan` et corriger le code jusqu'à obtenir **3 to import, 0 to add, 0 to change, 0 to destroy**. Tout écart restant est expliqué et accepté avant `apply`. *(Obtenu : 3 to import, 0 to add, 1 to change, 0 to destroy. Accepté : deux valeurs par défaut `Allow` écrites en clair, aucun réglage modifié.)*
-- [ ] `terraform apply`, puis vérifier `/health`, `/version.txt` et une connexion sur le site. *(Fait, sauf la connexion, à essayer par l'utilisateur.)*
+- [x] `terraform apply`, puis vérifier `/health`, `/version.txt` et une connexion sur le site. *(Connexion confirmée par l'utilisateur.)*
 - [ ] **Avant tout nouvel `apply` qui modifie `flowlens-og`** : corriger l'adresse de l'image. Le premier `apply` l'a réécrite en `DOCKER|/ghcr.io/…` (barre en trop) ; elle a été remise à la main. `plan` ne le montre pas, car l'image est ignorée. Piste à essayer d'abord sur le site de test : `DOCKER_REGISTRY_SERVER_URL` = `https://ghcr.io`.
 - [x] Commit : `feat: describe the Azure hosting with Terraform`
 
@@ -103,14 +103,14 @@ En test et en pré-production, sans Always On, le site devrait s'endormir quand 
 
 ## Étape 3 — Créer test et pré-production
 
-- [ ] Créer deux projets Neon, `flowlens-test` et `flowlens-preprod` : Francfort, même version de PostgreSQL que la production, sans *pooling*.
-- [ ] Générer `DataProtection__Secret` et `Jwt__SigningKey` pour chacun avec `random_bytes` (48 octets, base64). Créer une clé Brevo par environnement ; le quota de 300 e-mails par jour reste commun.
-- [ ] Appeler le module deux fois : `always_on = false`, `health_check_path = null` (des contrôles réguliers garderaient le site éveillé).
-- [ ] `terraform plan` : **2 sites ajoutés, 0 to change, 0 to destroy**, plus les secrets générés. Puis `apply`.
-- [ ] Vérifier sur chaque site : `/health`, inscription, e-mail dont le lien mène au **même** site, connexion. Un compte créé en test ne doit pas exister en production.
-- [ ] Regarder la mémoire du plan B1 avec les trois sites actifs. Au-dessus de 85 % : arrêter le site de test hors usage, ou revoir le choix du plan.
-- [ ] Après 30 minutes sans visite, vérifier dans Neon que les deux nouvelles bases dorment. Sinon, arrêter ces sites hors usage.
-- [ ] Commit : `feat: add the test and pre-production sites`
+- [x] Créer deux projets Neon, `flowlens-test` et `flowlens-preprod` : Francfort, même version de PostgreSQL que la production, sans *pooling*. *(PostgreSQL 16. Les adresses copiées contenaient `-pooler` : retiré du nom d'hôte.)*
+- [x] Générer `DataProtection__Secret` et `Jwt__SigningKey` pour chacun avec `random_bytes` (48 octets, base64). Créer une clé Brevo par environnement ; le quota de 300 e-mails par jour reste commun. *(Clés limitées aux e-mails transactionnels.)*
+- [x] Appeler le module deux fois : `always_on = false`, `health_check_path = null` (des contrôles réguliers garderaient le site éveillé).
+- [x] `terraform plan` : **2 sites ajoutés, 0 to change, 0 to destroy**, plus les secrets générés. Puis `apply`. *(6 ajoutés, 0 modifié, 0 supprimé ; second `plan` : `No changes`.)*
+- [ ] Vérifier sur chaque site : `/health`, inscription, e-mail dont le lien mène au **même** site, connexion. Un compte créé en test ne doit pas exister en production. *(`/health` et `/version.txt` vérifiés sur les trois sites ; inscription, e-mail et connexion à faire par l'utilisateur.)*
+- [x] Regarder la mémoire du plan B1 avec les trois sites actifs. Au-dessus de 85 % : arrêter le site de test hors usage, ou revoir le choix du plan. *(77 % avant, jusqu'à 89 % après la création, 83 % après 30 minutes sans visite. Arrêt hors usage à décider avec l'utilisateur.)*
+- [ ] Après 30 minutes sans visite, vérifier dans Neon que les deux nouvelles bases dorment. Sinon, arrêter ces sites hors usage. *(Vérifié le 30/12 : elles ne dorment pas, et les deux sites restent chargés. Arrêt à décider.)*
+- [x] Commit : `feat: add the test and pre-production sites`
 
 **Terminé quand** : trois adresses répondent, avec trois bases séparées.
 
