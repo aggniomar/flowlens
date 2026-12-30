@@ -44,7 +44,7 @@ export function ProjectsPage() {
       )}
 
       {projects.data && projects.data.length > 0 && (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Projets">
+        <ul className="grid gap-5 md:grid-cols-2" aria-label="Projets">
           {projects.data.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}

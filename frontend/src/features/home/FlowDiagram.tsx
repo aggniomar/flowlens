@@ -1,7 +1,7 @@
 import type { GitProvider } from '@/api/types'
 import { FlowLensMark } from '@/components/layout/FlowLensMark'
 import { doraBadges } from '@/features/projects/doraMetrics'
-import { ProviderLogo } from './ProviderLogo'
+import { ProviderLogo } from '@/features/projects/ProviderLogo'
 import { Reveal } from './Reveal'
 import { sampleMetrics } from './sampleMetrics'
 

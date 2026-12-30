@@ -7,7 +7,7 @@ import { FlowLensMark } from './FlowLensMark'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+    'rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
     isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
   )
 
@@ -23,8 +23,8 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className="border-b">
-        <nav className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
-          <NavLink to="/" className="mr-6 flex items-center gap-2 text-lg font-semibold">
+        <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3">
+          <NavLink to="/" className="mr-2 flex items-center gap-2 text-lg sm:mr-6 font-semibold">
             <FlowLensMark className="size-6" />
             FlowLens
           </NavLink>
@@ -61,7 +61,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       <AppFooter />
-      {/* A new page opens at its top, or at the part named in the link (/#metriques). */}
+      {/* A new page opens at its top, or at the part named in the link (/#etapes). */}
       <ScrollRestoration />
     </div>
   )

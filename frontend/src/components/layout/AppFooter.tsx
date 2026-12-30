@@ -9,7 +9,6 @@ type FooterLink = { label: string; to: string }
 const discover: FooterLink[] = [
   { label: 'Accueil', to: '/' },
   { label: 'Comment ça marche', to: '/#etapes' },
-  { label: 'Les 5 métriques', to: '/#metriques' },
 ]
 
 const visitorLinks: FooterLink[] = [
@@ -17,10 +16,8 @@ const visitorLinks: FooterLink[] = [
   { label: 'Se connecter', to: '/login' },
 ]
 
-const userLinks: FooterLink[] = [
-  { label: 'Mes projets', to: '/projects' },
-  { label: 'Mon profil', to: '/profile' },
-]
+const projects: FooterLink = { label: 'Mes projets', to: '/projects' }
+const userLinks: FooterLink[] = [{ label: 'Mon profil', to: '/profile' }]
 
 const resources: FooterLink[] = [
   { label: 'Code source sur GitHub', to: 'https://github.com/aggniomar/flowlens' },
@@ -51,6 +48,7 @@ function LinkColumn({ title, links }: { title: string; links: FooterLink[] }) {
 
 export function AppFooter() {
   const { status } = useAuth()
+  const signedIn = status === 'authenticated'
 
   return (
     <footer className="mt-16 border-t">
@@ -65,17 +63,11 @@ export function AppFooter() {
               Les métriques DORA et l&apos;activité de votre équipe, à partir d&apos;un simple lien.
             </p>
           </div>
-          <LinkColumn title="Découvrir" links={discover} />
-          <LinkColumn
-            title="Compte"
-            links={status === 'authenticated' ? userLinks : visitorLinks}
-          />
+          <LinkColumn title="Découvrir" links={signedIn ? [...discover, projects] : discover} />
+          <LinkColumn title="Compte" links={signedIn ? userLinks : visitorLinks} />
           <LinkColumn title="Ressources" links={resources} />
         </div>
-        <div className="flex flex-col gap-1 border-t py-5 text-xs text-muted-foreground sm:flex-row sm:justify-between">
-          <p>© {year} FlowLens</p>
-          <p>Projet de fin d&apos;année</p>
-        </div>
+        <p className="border-t py-5 text-xs text-muted-foreground">© {year} FlowLens</p>
       </div>
     </footer>
   )
