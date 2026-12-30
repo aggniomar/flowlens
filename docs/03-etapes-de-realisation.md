@@ -13,9 +13,9 @@
 |---|---|
 | Phase en cours | Phase 3 — DORA, webhooks, Bitbucket, auto-hébergé (3.1 faite ; Phase 1 : répétition de la démo et tag `v0.1.0` restants) |
 | Dernière tâche terminée | 3.1 Métriques DORA ([PR 30](https://github.com/aggniomar/flowlens/pull/30), en ligne) ; guide PDF [`09-guide-dora.pdf`](09-guide-dora.pdf) |
-| Prochaine tâche | Terraform et trois environnements, fin de l'étape 3 ([`10-plan-terraform.md`](10-plan-terraform.md)) ; puis 3.5 Projets de la classe et 3.2 Webhooks |
+| Prochaine tâche | Terraform et trois environnements, étape 4 ([`10-plan-terraform.md`](10-plan-terraform.md)) ; puis 3.5 Projets de la classe et 3.2 Webhooks |
 | Blocages | — |
-| Dernière mise à jour | 29/12/2026 |
+| Dernière mise à jour | 30/12/2026 |
 
 ## Vue d'ensemble
 
@@ -656,3 +656,26 @@ Créer un projet FlowLens par groupe de la classe (environ 14) et analyser son d
 **Cause probable, non confirmée** : Hangfire interroge la base en continu, comme en production.
 
 **Prochaines étapes** : décider de l'arrêt des sites hors usage ; inscription, e-mail et connexion par l'utilisateur ; ouvrir et fusionner la PR.
+
+### 2026-12-30 00:50 — Terraform, étape 3 fusionnée et passage à l'étape 4
+
+**Ce qui a été fait** : PR 37 fusionnée par l'utilisateur ; CI et Security réussis sur `64df6e7` ; version en ligne `64df6e7`.
+
+**Décidé par l'utilisateur** : pas d'automatisation du sommeil. Il arrête lui-même les sites de test et de pré-production quand il a fini, et les redémarre avant de s'en servir et avant chaque fusion à partir de l'étape 4.
+
+**Pas encore confirmé** : inscription, e-mail et connexion sur les deux nouveaux sites.
+
+**Prochaines étapes** : étape 4 dans une nouvelle session (ordre et pièges dans `memory-bank/activeContext.md`) ; ensuite, quota Neon de production, avant le 17/01 environ.
+
+### 2026-12-30 00:58 — Terraform, étape 4 : fichiers de la chaîne écrits
+
+**Ce qui a été fait** (branche `ci/three-environments`, rien en ligne)
+- `deploy.yml` : dépose une image sur un site, puis attend que ce commit réponde. Échoue tout de suite si une valeur manque.
+- `cd.yml` : une image, puis test, pré-production et production, chacun après le précédent. Une file d'attente par site.
+- `ci.yml` : contrôle les fichiers Terraform, sans accès à Azure.
+
+**Vérifications sur le PC** : `fmt`, `init -backend=false` et `validate` réussis sur une copie propre ; ordre des jobs lu ; scripts de `deploy.yml` essayés (valeur manquante et site arrêté : échec ; production avec le bon commit : succès).
+
+**Pas encore vérifié** : la chaîne dans GitHub Actions. Les sites de test et de pré-production sont arrêtés.
+
+**Prochaines étapes** : commit et PR ; valeurs des trois environnements GitHub et accord sur `production` (utilisateur) ; démarrer les deux sites, supprimer les valeurs du dépôt, fusionner.

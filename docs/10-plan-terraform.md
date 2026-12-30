@@ -1,6 +1,6 @@
 # FlowLens — Plan : Terraform et trois environnements
 
-> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée. Étapes 1 et 2 terminées le 29/12, PR 35 et 36 fusionnées. Étape 3 : sites créés le 29/12, vérifications en cours.
+> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée. Étapes 1 à 3 faites, PR 35, 36 et 37 fusionnées ; reste à l'étape 3 l'essai d'inscription par l'utilisateur. Prochaine : étape 4.
 > Une case cochée = étape faite et vérifiée.
 > Pas à pas complet, avec le code : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais).
 
@@ -108,15 +108,19 @@ En test et en pré-production, sans Always On, le site devait s'endormir quand p
 - [x] Appeler le module deux fois : `always_on = false`, `health_check_path = null` (des contrôles réguliers garderaient le site éveillé).
 - [x] `terraform plan` : **2 sites ajoutés, 0 to change, 0 to destroy**, plus les secrets générés. Puis `apply`. *(6 ajoutés, 0 modifié, 0 supprimé ; second `plan` : `No changes`.)*
 - [ ] Vérifier sur chaque site : `/health`, inscription, e-mail dont le lien mène au **même** site, connexion. Un compte créé en test ne doit pas exister en production. *(`/health` et `/version.txt` vérifiés sur les trois sites ; inscription, e-mail et connexion à faire par l'utilisateur.)*
-- [x] Regarder la mémoire du plan B1 avec les trois sites actifs. Au-dessus de 85 % : arrêter le site de test hors usage, ou revoir le choix du plan. *(77 % avant, jusqu'à 89 % après la création, 83 % après 30 minutes sans visite. Arrêt hors usage à décider avec l'utilisateur.)*
-- [ ] Après 30 minutes sans visite, vérifier dans Neon que les deux nouvelles bases dorment. Sinon, arrêter ces sites hors usage. *(Vérifié le 30/12 : elles ne dorment pas, et les deux sites restent chargés. Arrêt à décider.)*
+- [x] Regarder la mémoire du plan B1 avec les trois sites actifs. Au-dessus de 85 % : arrêter le site de test hors usage, ou revoir le choix du plan. *(77 % avant, jusqu'à 89 % après la création, 83 % après 30 minutes sans visite. Décidé : arrêt à la main hors usage.)*
+- [x] Après 30 minutes sans visite, vérifier dans Neon que les deux nouvelles bases dorment. Sinon, arrêter ces sites hors usage. *(Vérifié le 30/12 : elles ne dorment pas, et les deux sites restent chargés. L'utilisateur les arrête à la main quand il a fini.)*
 - [x] Commit : `feat: add the test and pre-production sites`
 
 **Terminé quand** : trois adresses répondent, avec trois bases séparées.
 
 ## Étape 4 — Faire passer chaque version par les trois sites
 
+**Avant chaque fusion** : démarrer `flowlens-og-test` et `flowlens-og-preprod` s'ils sont arrêtés. Un site arrêté bloque la chaîne avant la production.
+
 **`deploy.yml`** (`workflow_call`) — entrées : `environment`, `commit`, `image`. Il reprend le job `deploy` actuel : dépôt de l'image, puis attente de `/version.txt` et `/health`.
+
+*30/12 : `deploy.yml`, `cd.yml` et `ci.yml` écrits et contrôlés sur le PC, branche `ci/three-environments`. Les cases seront cochées après l'essai en ligne.*
 
 - [ ] Dans chaque environnement GitHub, enregistrer `AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_URL` et `AZURE_WEBAPP_PUBLISH_PROFILE`.
 - [ ] **Ensuite, supprimer ces trois valeurs au niveau du dépôt.** Sinon, un réglage oublié en test prendrait celui de production. Fusionner l'étape 4 juste après : entre les deux, l'ancien CD ne déploie plus.
