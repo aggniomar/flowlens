@@ -1348,7 +1348,7 @@ gantt
 | Séance 2 | 19/12/2026 | Création d'un projet, collage d'un lien GitHub public, d'un lien GitLab privé (jeton demandé), analyse, liste des projets et KPI d'activité. |
 | Séance 3 | 26/12/2026 | Métriques DORA avec badges, webhooks en temps réel, liens Bitbucket et GitLab auto-hébergé, pipeline CD prêt, socle DevSecOps actif (Dependabot, Gitleaks, CodeQL, SonarQube Cloud, Trivy), documentation. |
 
-Le détail des tâches, avec cases à cocher, se trouve dans le fichier `03-etapes-de-realisation.md`.
+Les étapes réalisées se trouvent dans le fichier `03-etapes-de-realisation.md`.
 
 # 20. Analyse des risques
 

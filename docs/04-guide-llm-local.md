@@ -157,13 +157,13 @@ Ce modèle occupe environ 1 Go et peut tourner en même temps que le modèle de 
 
 ## 7. Méthode de travail avec la checklist
 
-1. **Une case = une tâche Cline.** Ouvrez une nouvelle tâche pour chaque case de `03-etapes-de-realisation.md`. Un contexte court rend le modèle local bien plus fiable.
+1. **Une case = une tâche Cline.** Ajoutez la tâche à `03-etapes-de-realisation.md`, puis ouvrez une nouvelle tâche Cline pour elle. Un contexte court rend le modèle local bien plus fiable.
 2. **Commencez en mode Plan.** Exemple de demande :
-   > Lis `docs/03-etapes-de-realisation.md`, trouve la première case non cochée de la phase en cours, et propose un plan pour la réaliser. Ne modifie rien.
+   > Lis `memory-bank/activeContext.md`, trouve la prochaine tâche, et propose un plan pour la réaliser. Ne modifie rien.
 3. Relisez le plan, corrigez-le si besoin, puis passez en mode **Act**.
 4. **Relisez chaque modification** avant d'accepter. Un modèle local de 30B se trompe plus souvent qu'un grand modèle en ligne : erreurs d'API .NET, versions de paquets inventées, fichiers oubliés.
 5. **Vérifiez vous-même** : `dotnet build`, `dotnet test`, `npm run lint`, `npm run test`. Une étape n'est terminée que si tout passe.
-6. **Commit + PR** pour chaque case (Conventional Commits), puis cochez la case et mettez à jour le tableau « Où en sommes-nous ? ».
+6. **Commit + PR** pour chaque case (Conventional Commits), puis cochez la case et ajoutez une entrée à `13-journal.md`.
 7. Si Cline tourne en rond après 2 ou 3 essais : arrêtez la tâche, découpez l'étape en morceaux plus petits, ou écrivez ce morceau à la main.
 8. **Jamais de secret dans la conversation** (mots de passe, jetons GitHub, clés SMTP). Utilisez `dotnet user-secrets` et les variables d'environnement.
 

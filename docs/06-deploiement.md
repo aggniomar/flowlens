@@ -3,14 +3,20 @@
 ## 1. Ce qui est installé où
 
 ```text
-Fusion sur main → CI (tests) → CD : construit l'image, la démarre pour l'essayer, la publie sur GHCR
-                                 └→ Azure App Service télécharge cette image et la lance
-                                        ├─ Neon (PostgreSQL)             : les données
-                                        ├─ Brevo                         : les e-mails
-                                        └─ GitHub / GitLab               : les dépôts analysés
+Fusion sur main → CI (tests) → CD : construit une image, la démarre pour l'essayer, la publie sur GHCR
+                                 → test → pré-production → accord humain → production
+Chaque site : Azure App Service + sa base Neon + Brevo (e-mails) + GitHub / GitLab (dépôts analysés)
 ```
 
-Une seule image contient le site et l'API. Ils partagent la même adresse, ce qu'exige le cookie de session (`SameSite=Strict`).
+| Environnement | Site Azure | Accord |
+|---|---|---|
+| Test | `flowlens-og-test` | Non |
+| Pré-production | `flowlens-og-preprod` | Non |
+| Production | `flowlens-og` | **Oui** |
+
+Les trois sites partagent un seul plan B1. Une seule image contient le site et l'API. Ils partagent la même adresse, ce qu'exige le cookie de session (`SameSite=Strict`).
+
+Les sections 2 à 9 racontent la création du premier site (la production) à la main. Depuis, les sites sont décrits dans `infra/` : voir la section 11.
 
 | Service | Taille | Coût |
 |---|---|---|
@@ -117,27 +123,56 @@ Ne jamais mettre ces valeurs dans Git, une capture d'écran ou un message. Ne pa
 
 ## 10. Relier GitHub à Azure
 
-1. Azure, page du site → **Overview** → menu **···** à droite de **Refresh** → **Download publish profile**. Ce fichier est un secret.
-2. GitHub, dépôt → **Settings** → **Secrets and variables** → **Actions**.
-3. **Secrets** → **New repository secret** → `AZURE_WEBAPP_PUBLISH_PROFILE` → tout le contenu du fichier.
-4. **Variables** → **New repository variable**, deux fois :
-   - `AZURE_WEBAPP_NAME` : le nom du site ;
-   - `AZURE_WEBAPP_URL` : la même valeur que `App__FrontendUrl`.
-5. Supprimer le fichier téléchargé.
-6. **Actions** → **CD** → **Run workflow** → `main`.
+Dans GitHub → **Settings** → **Environments**, chaque environnement (`test`, `preprod`, `production`) a ses trois valeurs :
 
-Ensuite, chaque fusion sur `main` met le site à jour toute seule.
+| Type | Nom | Valeur |
+|---|---|---|
+| Secret | `AZURE_WEBAPP_PUBLISH_PROFILE` | Tout le contenu du profil de **ce** site (Azure → **Overview** → **Download publish profile**) |
+| Variable | `AZURE_WEBAPP_NAME` | Le nom du site |
+| Variable | `AZURE_WEBAPP_URL` | L'adresse du site, sans `/` à la fin |
 
-## 11. Vérifier
+- **Aucune de ces valeurs au niveau du dépôt** : une valeur oubliée en test prendrait celle de production.
+- `production` : **Required reviewers**, et déploiement limité à `main`.
+- Supprimer les profils téléchargés : ce sont des mots de passe.
+
+**Livrer une version**
+
+1. Démarrer les sites de test et de pré-production s'ils sont arrêtés, sinon la chaîne s'arrête avant la production.
+2. Fusionner la PR. Le CD démarre seul après un CI vert.
+3. Regarder la pré-production, puis **Actions** → **CD** → **Review deployments** → `production` → **Approve and deploy**.
+4. Si deux versions attendent, refuser l'ancienne : l'accepter après la nouvelle ferait reculer la production.
+
+## 11. Changer un réglage avec Terraform
+
+Un réglage se change dans `infra/`, pas dans le portail : le prochain `apply` annulerait un changement fait à la main.
+
+```powershell
+cd infra
+terraform plan "-out=change.tfplan"
+terraform apply change.tfplan
+```
+
+- Lire tout le `plan`. S'il annonce `destroy` ou `must be replaced` sur `flowlens-og`, le plan B1 ou `flowlens-rg` : **arrêter**.
+- Les secrets sont dans `infra/secrets.auto.tfvars`, ignoré par Git, et dans le *state*, un stockage Azure privé.
+- **Problème connu** : un `apply` qui modifiait la production a écrit une barre en trop dans l'adresse de son image (`DOCKER|/ghcr.io/…`), sans que `plan` le montre. Tant qu'il n'est pas corrigé, ne pas appliquer un `plan` qui modifie `flowlens-og`, et vérifier l'adresse de l'image après chaque `apply`.
+
+**Arrêter et redémarrer test et pré-production** (jamais `flowlens-og`)
+
+```powershell
+az webapp stop -g flowlens-rg -n flowlens-og-test
+az webapp start -g flowlens-rg -n flowlens-og-test
+```
+
+## 12. Vérifier
 
 1. `https://<adresse>/health` affiche `Healthy`.
 2. `https://<adresse>/version.txt` affiche le dernier commit de `main`.
 3. Inscription, e-mail reçu (regarder aussi les indésirables), confirmation, connexion.
 4. Création d'un projet avec le lien de notre dépôt, analyse, choix de « Tout ».
 
-La base en ligne est neuve : les comptes créés en local n'y sont pas.
+Chaque site a sa propre base : un compte créé en test n'existe pas en pré-production ni en production.
 
-## 12. En cas de problème
+## 13. En cas de problème
 
 Les messages se lisent dans Azure : page du site → **Log stream**.
 
@@ -153,15 +188,18 @@ Les messages se lisent dans Azure : page du site → **Log stream**.
 | « L'hébergeur ne répond pas » à l'ajout d'un dépôt | Réponse trop lente de GitHub : réessayer |
 | `Brevo refused an e-mail: 401` | Clé API incorrecte, ou adresse IP à autoriser dans Brevo |
 | `Brevo refused an e-mail: 400` | Expéditeur non vérifié |
+| « A value is missing in this GitHub environment » | Une des trois valeurs manque dans cet environnement (section 10) |
+| « Version … is not online » | Site arrêté, mauvaise adresse, ou conteneur qui ne démarre pas |
 | `deploy` échoue sur le profil de publication | **SCM Basic Auth** désactivé, ou profil téléchargé avant son activation |
 | `deploy` réussit mais la version ne change pas | **Sidecar support** activé : le désactiver dans **Deployment Center** |
 
-## 13. Revenir en arrière
+## 14. Revenir en arrière
 
-Annuler le changement avec `git revert` dans une nouvelle PR : le CD remet l'ancienne version. Pour aller plus vite, dans **Deployment Center**, remplacer `main` dans le nom de l'image par l'identifiant d'un ancien commit. Un retour en arrière n'annule pas une migration de base de données.
+Annuler le changement avec `git revert` dans une nouvelle PR : l'ancienne version repasse par les trois sites. Pour aller plus vite, dans **Deployment Center**, remplacer `main` dans le nom de l'image par l'identifiant d'un ancien commit. Un retour en arrière n'annule pas une migration de base de données.
 
-## 14. Dépenses et plan de secours
+## 15. Dépenses et plan de secours
 
 - Pour ne plus rien payer après la soutenance, supprimer le groupe `flowlens-rg` : **le site et ses données disparaissent définitivement**. Arrêter seulement le site ne suffit pas, le plan B1 reste facturé.
-- La base Neon est séparée : supprimer aussi le projet `flowlens` dans Neon.
+- Supprimer ce groupe supprime les trois sites. Les verrous `keep-site` et `keep-plan` l'empêchent : les retirer d'abord.
+- Les bases Neon sont séparées : supprimer aussi les projets `flowlens`, `flowlens-test` et `flowlens-preprod` dans Neon.
 - Si Azure bloque, la même image fonctionne sur Render avec la même base Neon : voir la [version précédente de ce guide](https://github.com/aggniomar/flowlens/blob/1ca322d/docs/06-deploiement.md).

@@ -210,9 +210,10 @@ public interface IGitProvider
 flowlens/
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml              # build + tests backend et frontend
-│   │   ├── security.yml        # Gitleaks, CodeQL, SonarQube Cloud
-│   │   └── cd.yml              # images Docker, Trivy, GHCR, déploiement SSH
+│   │   ├── ci.yml              # build + tests backend et frontend, contrôle Terraform
+│   │   ├── security.yml        # Gitleaks
+│   │   ├── cd.yml              # une image, puis test, pré-production et production
+│   │   └── deploy.yml          # dépose une image sur un site et la vérifie
 │   ├── dependabot.yml
 │   └── pull_request_template.md
 ├── backend/
@@ -234,7 +235,9 @@ flowlens/
 │   │   ├── pages/
 │   │   └── routes.tsx
 │   └── package.json
-├── docs/                       # copie des documents du projet
+├── infra/                      # hébergement Azure décrit avec Terraform
+│   └── modules/site/           # moule commun aux trois sites
+├── docs/                       # documents du projet
 ├── .clinerules                 # règles pour l'assistant IA local (Cline)
 ├── memory-bank/                # contexte à lire pour reprendre le travail
 ├── Dockerfile                  # une seule image : API + site
@@ -884,7 +887,7 @@ flowchart LR
     RES -- Non --> KO[Croix rouge, logs consultables dans l'onglet Actions]
 ```
 
-Vocabulaire : **workflow** (le fichier), **on** (le déclencheur), **job** (un groupe d'étapes sur une machine), **step** (une commande ou une action réutilisable `uses:`), **runner** (la machine), **secrets** (mots de passe chiffrés dans *Settings → Secrets and variables → Actions*), **environment** (staging/production avec approbation). Gratuit et illimité pour un dépôt public ; 2 000 minutes/mois pour un dépôt privé avec un compte gratuit.
+Vocabulaire : **workflow** (le fichier), **on** (le déclencheur), **job** (un groupe d'étapes sur une machine), **step** (une commande ou une action réutilisable `uses:`), **runner** (la machine), **secrets** (mots de passe chiffrés dans *Settings → Secrets and variables → Actions*), **environment** (test, preprod et production ; seule la production demande un accord). Gratuit et illimité pour un dépôt public ; 2 000 minutes/mois pour un dépôt privé avec un compte gratuit.
 
 ### 12.2 Pipeline complet
 
@@ -900,8 +903,10 @@ flowchart LR
     D -- Oui --> E[Build de l'image Docker]
     E --> T[Essai de l'image avec une base vide]
     T --> E2[Push vers GHCR]
-    E2 --> F[Déploiement sur Azure App Service]
-    F --> V[Vérification de /version.txt et /health]
+    E2 --> F1[Test]
+    F1 --> F2[Pré-production]
+    F2 --> AC{Accord humain}
+    AC -- Oui --> F3[Production]
 ```
 
 ### 12.3 `ci.yml`
@@ -913,27 +918,33 @@ Fichier : [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Lancé à c
 | `commit-messages` | Contrôle les messages de commit. |
 | `backend` | `dotnet restore`, `build`, `format --verify-no-changes`, `test` avec couverture. |
 | `frontend` | `npm ci`, `lint` (oxlint), `format:check` (Prettier), `test` (Vitest), `build`. |
+| `terraform` | `fmt -check`, `init -backend=false`, `validate` sur `infra/`. Aucun accès à Azure. |
 
-### 12.4 `cd.yml`
+### 12.4 `cd.yml` et `deploy.yml`
 
-Fichier : [`.github/workflows/cd.yml`](../.github/workflows/cd.yml). Lancé après un CI vert sur `main`, ou à la main.
+Fichiers : [`cd.yml`](../.github/workflows/cd.yml) et [`deploy.yml`](../.github/workflows/deploy.yml). Lancé après un CI vert sur `main`, ou à la main.
 
 1. Construire l'image et la démarrer avec une base PostgreSQL vide : elle doit répondre.
 2. La publier sur GHCR, avec le numéro du commit comme étiquette.
-3. La déployer sur Azure App Service (environnement GitHub `production`).
-4. Attendre que `/version.txt` affiche ce commit et que `/health` réponde. Sinon, le déploiement est en échec.
+3. Appeler `deploy.yml` trois fois, dans l'ordre : `test`, `preprod`, `production`. Un échec arrête la chaîne : les sites suivants ne sont pas touchés.
+4. À chaque site, attendre que `/version.txt` affiche ce commit et que `/health` réponde. Sinon, le déploiement est en échec.
 
-Reste à ajouter : le scan Trivy de l'image avant sa publication (étape 4.1).
+- **Une seule image** : celle qui a été essayée est celle qui part en production.
+- **Accord** : l'environnement GitHub `production` attend un clic et n'accepte que `main`.
+- **Valeurs** : chaque environnement a son nom de site, son adresse et son profil de publication. `deploy.yml` s'arrête tout de suite s'il en manque une.
+- **File d'attente** : une par site. Une version en attente d'accord ne bloque pas la suivante en test.
+
+Reste à ajouter : le scan Trivy de l'image avant sa publication.
 
 ### 12.5 Protection de la branche `main`
 
-Règle active dans *Settings → Rules → Rulesets* : pull request obligatoire, contrôles obligatoires `backend`, `frontend`, `gitleaks` et `commit-messages`, suppression et push forcé interdits. Aucune approbation n'est exigée. À ajouter avec l'étape 4.1 : `codeql` et SonarQube Cloud.
+Règle active dans *Settings → Rules → Rulesets* : pull request obligatoire, contrôles obligatoires `backend`, `frontend`, `gitleaks` et `commit-messages`, suppression et push forcé interdits. Aucune approbation n'est exigée. À ajouter plus tard : `terraform`, `codeql` et SonarQube Cloud.
 
 ## 13. DevSecOps
 
 Objectif : socle actif pour la séance du **26/12/2026**.
 
-> État au 23/12/2026 : Dependabot et Gitleaks sont en place. CodeQL, SonarQube Cloud et Trivy restent à ajouter (étape 4.1).
+> État au 23/12/2026 : Dependabot et Gitleaks sont en place. CodeQL, SonarQube Cloud et Trivy restent à ajouter.
 
 ```mermaid
 flowchart LR
@@ -1033,10 +1044,17 @@ flowchart LR
     R[Fusion sur main] --> CI[CI vert]
     CI --> CD[CD : image essayée]
     CD --> REG[(GHCR<br/>image Docker)]
-    REG --> AZ[Azure App Service<br/>API + site]
+    REG --> T[Test]
+    T --> P[Pré-production]
+    P --> AC{Accord humain}
+    AC --> AZ[Production<br/>API + site]
     AZ --> PG[(Neon<br/>PostgreSQL)]
     AZ --> BR[Brevo<br/>e-mails]
 ```
+
+- **Trois sites** sur un seul plan Azure B1, chacun avec sa base Neon et ses secrets. Limite : ils partagent 1 cœur et 1,75 Go de mémoire.
+- **Terraform** (`infra/`) crée et règle les sites ; GitHub Actions y dépose l'application. Terraform ignore donc l'image (`ignore_changes`).
+- **State** : la mémoire de Terraform, dans un stockage Azure privé, car elle contient des secrets.
 
 - **Une seule image** : l'API sert aussi le site React. Les deux ont la même adresse, exigée par le cookie de session (`SameSite=Strict`).
 - **HTTPS** : fourni par Azure. Le conteneur écoute sur le port 10000, sans droits root.
@@ -1068,7 +1086,7 @@ En local : `dotnet user-secrets` (jamais de secret dans `appsettings.json`). En 
 
 ## 16. Mise en route locale
 
-Les commandes sont dans le [README](../README.md#démarrage-local), seul endroit où elles sont tenues à jour. Pour les webhooks (étape 3.2), ajouter un tunnel : `ngrok http 5062`.
+Les commandes sont dans le [README](../README.md#démarrage-local), seul endroit où elles sont tenues à jour. Pour les webhooks (prévus), ajouter un tunnel : `ngrok http 5062`.
 
 ## 17. Conventions de travail
 
@@ -1080,7 +1098,7 @@ Les commandes sont dans le [README](../README.md#démarrage-local), seul endroit
 | Versions | SemVer ; tag `v0.1.0` à la séance 1, `v0.2.0` à la séance 2, `v1.0.0` à la séance 3 ; release GitHub à chaque tag. |
 | Code C# | `dotnet format`, nullable activé, `TreatWarningsAsErrors` sur les projets principaux. |
 | Code TS | oxlint + Prettier, `strict: true`. |
-| Suivi | Cocher `03-etapes-de-realisation.md` à chaque tâche terminée (lien vers la PR). |
+| Suivi | Ajouter chaque étape à `03-etapes-de-realisation.md` et la cocher une fois vérifiée ; compte rendu dans `13-journal.md`. |
 | Auto-mesure | Un projet « FlowLens » avec le lien de notre propre dépôt est créé dans l'application dès que l'analyse fonctionne. |
 
 ## 18. Planning
@@ -1110,4 +1128,4 @@ gantt
     Objectifs bonus                            :p7, 2026-12-27, 14d
 ```
 
-Détail des tâches : [`03-etapes-de-realisation.md`](03-etapes-de-realisation.md).
+Ce planning est celui du départ. Ce qui a été réalisé : [`03-etapes-de-realisation.md`](03-etapes-de-realisation.md).

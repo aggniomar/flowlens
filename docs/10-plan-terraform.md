@@ -1,8 +1,7 @@
 # FlowLens — Plan : Terraform et trois environnements
 
-> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée. Étapes 1 à 3 faites, PR 35, 36 et 37 fusionnées ; reste à l'étape 3 l'essai d'inscription par l'utilisateur. Prochaine : étape 4.
+> Statut : **accepté** le 28/12/2026, avec un seul plan B1 partagé. Reprendre à la première case non cochée. Étapes 1 à 4 en service, PR 35 à 38 fusionnées. Restent les cases non cochées des étapes 3 à 5.
 > Une case cochée = étape faite et vérifiée.
-> Pas à pas complet, avec le code : [`12-guide-terraform.pdf`](12-guide-terraform.pdf) (en anglais).
 
 **But** : décrire l'hébergement Azure en code et faire passer chaque version par test, puis pré-production, puis production.
 
@@ -120,29 +119,27 @@ En test et en pré-production, sans Always On, le site devait s'endormir quand p
 
 **`deploy.yml`** (`workflow_call`) — entrées : `environment`, `commit`, `image`. Il reprend le job `deploy` actuel : dépôt de l'image, puis attente de `/version.txt` et `/health`.
 
-*30/12 : `deploy.yml`, `cd.yml` et `ci.yml` écrits et contrôlés sur le PC, branche `ci/three-environments`. Les cases seront cochées après l'essai en ligne.*
-
-- [ ] Dans chaque environnement GitHub, enregistrer `AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_URL` et `AZURE_WEBAPP_PUBLISH_PROFILE`.
+- [x] Dans chaque environnement GitHub, enregistrer `AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_URL` et `AZURE_WEBAPP_PUBLISH_PROFILE`.
 - [ ] **Ensuite, supprimer ces trois valeurs au niveau du dépôt.** Sinon, un réglage oublié en test prendrait celui de production. Fusionner l'étape 4 juste après : entre les deux, l'ancien CD ne déploie plus.
-- [ ] `production` : ajouter les deux membres comme *required reviewers*, limiter à `main`. Laisser **Prevent self-review** décoché, pour ne pas être bloqué si l'autre est absent.
-- [ ] `deploy.yml` : échouer tout de suite si l'une des trois valeurs est vide.
-- [ ] `cd.yml` : `image` → `test` → `preprod` → `production`, chacun avec `needs` sur le précédent et `secrets: inherit`.
-- [ ] Déplacer `concurrency` du workflow vers chaque déploiement (`deploy-<environnement>`) : une version en attente d'accord ne doit pas bloquer les suivantes en test.
-- [ ] `ci.yml` : job `terraform` avec `fmt -check`, `init -backend=false`, `validate`. Aucun accès à Azure.
-- [ ] Commit : `ci: promote one image through test, preprod and production`
+- [x] `production` : accord obligatoire (*required reviewers*), limiter à `main`. Laisser **Prevent self-review** décoché, pour ne pas être bloqué si l'autre est absent. *(Un seul membre pour l'instant ; ajouter le second quand il aura accepté l'invitation.)*
+- [x] `deploy.yml` : échouer tout de suite si l'une des trois valeurs est vide.
+- [x] `cd.yml` : `image` → `test` → `preprod` → `production`, chacun avec `needs` sur le précédent et `secrets: inherit`.
+- [x] Déplacer `concurrency` du workflow vers chaque déploiement (`deploy-<environnement>`) : une version en attente d'accord ne doit pas bloquer les suivantes en test.
+- [x] `ci.yml` : job `terraform` avec `fmt -check`, `init -backend=false`, `validate`. Aucun accès à Azure.
+- [x] Commit : `ci: promote one image through test, preprod and production`
 
 **Vérifications en ligne**
 - [ ] Après une fusion, test et pré-production affichent le nouveau commit ; la production garde l'ancien jusqu'à l'accord.
-- [ ] Après l'accord, les trois `/version.txt` sont identiques.
+- [x] Après l'accord, les trois `/version.txt` sont identiques. *(`47432a6`)*
 - [ ] Une version qui ne démarre pas (essai sur une branche jetable, déployée en test seulement) arrête la chaîne avant la pré-production.
 - [ ] Une seconde fusion pendant l'attente arrive bien en test. Refuser ensuite l'ancienne demande : l'accepter après la nouvelle ferait reculer la production.
 - [ ] Après « Resynchroniser », les métriques DORA ne comptent que `production`. Regarder aussi le statut GitHub d'un déploiement refusé : s'il est `failure` ou `error`, il compterait à tort comme un échec de production.
 
 ## Étape 5 — Documenter et préparer l'oral
 
-- [ ] Mettre à jour `06-deploiement.md`, `02-projet-detaille.md`, le README, le journal des décisions et `memory-bank`.
+- [x] Mettre à jour `06-deploiement.md`, `02-projet-detaille.md`, le README, le journal et `memory-bank`.
 - [ ] Démontrer la reconstruction : supprimer puis recréer **le site de test uniquement** (`terraform apply -replace=…`), puis remettre son profil de publication dans GitHub.
-- [ ] Écrire les questions probables et leurs réponses.
+- [x] Écrire les questions probables et leurs réponses. *(PDF gardé sur le PC, hors du dépôt.)*
 - [ ] Commit : `docs: document Terraform and the three environments`
 
 ---
