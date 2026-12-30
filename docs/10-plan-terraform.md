@@ -137,7 +137,7 @@ En test et en pré-production, sans Always On, le site devait s'endormir quand p
 
 ## Étape 5 — Documenter et préparer l'oral
 
-- [x] Mettre à jour `06-deploiement.md`, `02-projet-detaille.md`, le README, le journal et `memory-bank`.
+- [x] Mettre à jour `06-deploiement.md`, `02-projet-detaille.md`, le README et le journal.
 - [ ] Démontrer la reconstruction : supprimer puis recréer **le site de test uniquement** (`terraform apply -replace=…`), puis remettre son profil de publication dans GitHub.
 - [x] Écrire les questions probables et leurs réponses. *(PDF gardé sur le PC, hors du dépôt.)*
 - [ ] Commit : `docs: document Terraform and the three environments`

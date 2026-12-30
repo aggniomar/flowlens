@@ -436,3 +436,9 @@
 **Pas encore fait** : essai d'échec volontaire ; reconstruction du site de test ; seconde version pendant une attente d'accord ; contrôle des métriques DORA après resynchronisation.
 
 **Prochaines étapes** : ces essais, puis quota Neon de production et page d'accueil.
+
+### 2026-12-30 02:18 — Nettoyage du dépôt : fichiers gardés sur le PC
+
+**Ce qui a été fait** (branche `docs/clean-steps`) : à la demande de l'utilisateur, les guides PDF, les notes de travail et les règles de l'assistant local (`.cline`, `.clinerules`) sont retirés du dépôt et ignorés par Git. Ils restent sur le PC, et dans l'historique Git.
+
+**Prochaine étape** : fusion de la branche par l'utilisateur.

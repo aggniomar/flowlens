@@ -114,7 +114,7 @@ La colonne `PROCESSOR` indique par exemple `35%/65% CPU/GPU`. Plus la part GPU e
 
 ## 5. Installer les règles du projet (`.clinerules`)
 
-Le fichier [`.clinerules/flowlens.md`](../.clinerules/flowlens.md) contient tout ce que l'assistant doit savoir sur FlowLens : la pile, l'architecture, les conventions et la règle « une case de la checklist à la fois ».
+Le fichier `.clinerules/flowlens.md` (gardé sur le PC, hors du dépôt) contient tout ce que l'assistant doit savoir sur FlowLens : la pile, l'architecture, les conventions et la règle « une case de la checklist à la fois ».
 
 Une fois le dépôt `flowlens` créé :
 
@@ -159,7 +159,7 @@ Ce modèle occupe environ 1 Go et peut tourner en même temps que le modèle de 
 
 1. **Une case = une tâche Cline.** Ajoutez la tâche à `03-etapes-de-realisation.md`, puis ouvrez une nouvelle tâche Cline pour elle. Un contexte court rend le modèle local bien plus fiable.
 2. **Commencez en mode Plan.** Exemple de demande :
-   > Lis `memory-bank/activeContext.md`, trouve la prochaine tâche, et propose un plan pour la réaliser. Ne modifie rien.
+   > Lis `memory-bank/activeContext.md` (notes locales, hors du dépôt), trouve la prochaine tâche, et propose un plan pour la réaliser. Ne modifie rien.
 3. Relisez le plan, corrigez-le si besoin, puis passez en mode **Act**.
 4. **Relisez chaque modification** avant d'accepter. Un modèle local de 30B se trompe plus souvent qu'un grand modèle en ligne : erreurs d'API .NET, versions de paquets inventées, fichiers oubliés.
 5. **Vérifiez vous-même** : `dotnet build`, `dotnet test`, `npm run lint`, `npm run test`. Une étape n'est terminée que si tout passe.

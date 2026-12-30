@@ -238,8 +238,6 @@ flowlens/
 ├── infra/                      # hébergement Azure décrit avec Terraform
 │   └── modules/site/           # moule commun aux trois sites
 ├── docs/                       # documents du projet
-├── .clinerules                 # règles pour l'assistant IA local (Cline)
-├── memory-bank/                # contexte à lire pour reprendre le travail
 ├── Dockerfile                  # une seule image : API + site
 └── README.md
 ```
