@@ -4,7 +4,7 @@
 
 ## Tâche liée
 
-<!-- Ligne de docs/03-etapes-de-realisation.md concernée, ex. « 0.2 Créer la solution backend ». -->
+<!-- Étape ou ticket concerné. -->
 
 ## Type de changement
 
@@ -17,4 +17,3 @@
 - [ ] `dotnet build` et `dotnet test` passent (backend)
 - [ ] `npm run lint`, `npm run test` et `npm run build` passent (frontend)
 - [ ] Aucun secret dans le code
-- [ ] Case cochée dans `docs/03-etapes-de-realisation.md`

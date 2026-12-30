@@ -510,10 +510,10 @@ Thumbs.db
 *.tfvars
 *.tfplan
 
-# --- PDF guides and oral preparation: stay on this PC ---
+# --- Personal guides and notes: stay on this PC ---
 *.pdf
-docs/12-guide-terraform-local/
-docs/oral-local/
+/docs/*
+!/docs/11-carte-architecture/
 /memory-bank/
 /.cline/
 /.clinerules/

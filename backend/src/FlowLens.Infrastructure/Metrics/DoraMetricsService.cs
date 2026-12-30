@@ -14,7 +14,6 @@ namespace FlowLens.Infrastructure.Metrics;
 /// <summary>
 /// DORA metrics (EF-37) over a period [since, until[: reads what the synchronisation collected, chooses how the
 /// repository delivers (deployments, else releases, else pipelines), then applies the formulas.
-/// The design and its reasons are in docs/07-conception-dora.md.
 /// </summary>
 public sealed class DoraMetricsService(AppDbContext db, IMemoryCache cache, IOptions<DoraLevels> levels, TimeProvider timeProvider) : IDoraMetricsService
 {

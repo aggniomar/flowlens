@@ -22,7 +22,7 @@ FlowLens est une application web d'analyse de dépôts Git. L'utilisateur crée 
 ```text
 backend/     solution .NET (Clean Architecture : Domain, Application, Infrastructure, Api, tests)
 frontend/    application React (Vite)
-docs/        cahier des charges, dossier technique, étapes de réalisation
+docs/        carte de l'architecture (schémas)
 infra/       hébergement Azure décrit avec Terraform
 .github/     workflows CI/CD et sécurité
 Dockerfile   image unique (site + API)
@@ -30,14 +30,7 @@ Dockerfile   image unique (site + API)
 
 ## Documentation
 
-- [Cahier des charges](docs/01-cahier-des-charges.md)
-- [Projet détaillé (dossier technique)](docs/02-projet-detaille.md)
-- [Étapes de réalisation](docs/03-etapes-de-realisation.md) et [journal](docs/13-journal.md)
-- [Guide des indicateurs](docs/05-indicateurs.md)
-- [Guide de mise en ligne](docs/06-deploiement.md)
-- [Conception des métriques DORA](docs/07-conception-dora.md) et [plan de réalisation](docs/08-plan-dora.md)
-- [Plan Terraform et trois environnements](docs/10-plan-terraform.md)
-- [Carte de l'architecture](docs/11-carte-architecture/README.md)
+- [Carte de l'architecture](docs/11-carte-architecture/README.md) : vue d'ensemble, services, API, site React, livraison et hébergement
 
 ## Trois environnements
 
