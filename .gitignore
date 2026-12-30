@@ -510,5 +510,10 @@ Thumbs.db
 *.tfvars
 *.tfplan
 
-# --- Private guide with screenshots: stays on this PC ---
-docs/12-guide-terraform-local/
+# --- Personal guides and notes: stay on this PC ---
+*.pdf
+/docs/*
+!/docs/11-carte-architecture/
+/memory-bank/
+/.cline/
+/.clinerules/

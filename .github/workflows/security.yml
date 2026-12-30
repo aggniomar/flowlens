@@ -24,4 +24,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # CodeQL and SonarQube Cloud jobs are added in Phase 4 (see docs/03-etapes-de-realisation.md, 4.1).
+  # CodeQL and SonarQube Cloud are not added yet.

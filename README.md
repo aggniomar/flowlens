@@ -13,7 +13,8 @@ FlowLens est une application web d'analyse de dépôts Git. L'utilisateur crée 
 | Backend | .NET 10, ASP.NET Core Web API, C#, EF Core + Npgsql, Identity + JWT, Hangfire, Serilog |
 | Frontend | React + TypeScript + Vite, Tailwind CSS, shadcn/ui, TanStack Query, Recharts |
 | Base de données | PostgreSQL 16 |
-| CI/CD | GitHub Actions, images GHCR, déploiement sur Azure App Service |
+| CI/CD | GitHub Actions, image GHCR, déploiement sur Azure App Service : test, pré-production, puis production après accord |
+| Hébergement en code | Terraform (dossier `infra/`) |
 | DevSecOps | Dependabot, Gitleaks ; prévus : CodeQL, SonarQube Cloud, Trivy |
 
 ## Structure du dépôt
@@ -21,24 +22,29 @@ FlowLens est une application web d'analyse de dépôts Git. L'utilisateur crée 
 ```text
 backend/     solution .NET (Clean Architecture : Domain, Application, Infrastructure, Api, tests)
 frontend/    application React (Vite)
-docs/        cahier des charges, dossier technique, étapes de réalisation
-.clinerules/ règles pour l'assistant IA local (Cline)
+docs/        carte de l'architecture (schémas)
+infra/       hébergement Azure décrit avec Terraform
 .github/     workflows CI/CD et sécurité
-memory-bank/ contexte du projet, à lire en premier pour reprendre le travail
 Dockerfile   image unique (site + API)
 ```
 
 ## Documentation
 
-- [Cahier des charges](docs/01-cahier-des-charges.md)
-- [Projet détaillé (dossier technique)](docs/02-projet-detaille.md)
-- [Étapes de réalisation (suivi d'avancement)](docs/03-etapes-de-realisation.md)
-- [Guide de l'assistant IA local](docs/04-guide-llm-local.md)
-- [Guide des indicateurs](docs/05-indicateurs.md)
-- [Guide de mise en ligne](docs/06-deploiement.md)
-- [Conception des métriques DORA](docs/07-conception-dora.md) et [plan de réalisation](docs/08-plan-dora.md)
-- [Guide PDF des métriques DORA](docs/09-guide-dora.pdf) (en anglais)
-- [Guide PDF Terraform et trois environnements, étapes 1 à 5 à faire soi-même](docs/12-guide-terraform.pdf) (en anglais)
+- [Carte de l'architecture](docs/11-carte-architecture/README.md) : vue d'ensemble, services, API, site React, livraison et hébergement
+
+## Trois environnements
+
+```text
+Fusion sur main → CI → une image → test → pré-production → accord humain → production
+```
+
+| Environnement | Adresse |
+|---|---|
+| Test | <https://flowlens-og-test.azurewebsites.net> |
+| Pré-production | <https://flowlens-og-preprod.azurewebsites.net> |
+| Production | <https://flowlens-og-abfheubddnhfdhgf.austriaeast-01.azurewebsites.net> |
+
+La même image passe par les trois sites. Chaque site a sa propre base et ses propres secrets. Test et pré-production sont arrêtés quand ils ne servent pas : les démarrer avant une fusion.
 
 ## Démarrage local
 
